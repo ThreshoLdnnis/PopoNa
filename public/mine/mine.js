@@ -3,8 +3,10 @@ import {sessionEntries} from '../shared/archive.js';
 import {renderRecipes,tile} from '../shared/recipe-list.js';
 import {works} from '../gallery/works.js';
 import {posts} from '../community/ideas.js';
-import {products} from '../make/kit.js';
+import {designers,products} from '../make/kit.js';
+import catalog from '../box/items.json' with {type:'json'};
 import {sketchURL} from '../make/art.js';
+import {mountAccount} from './account.js';
 
 document.body.prepend(navigation('mine'));
 const $=selector=>document.querySelector(selector);
@@ -13,14 +15,23 @@ function render(){
   for(const grid of [drafts,recipes,stars])grid.replaceChildren();
   renderRecipes(recipes);
   for(const state of sessionEntries('speedwell.desk.')){
-    if(!Array.isArray(state?.sheets)||!state.sheets.length||!Array.isArray(state.basket))continue;
+    if(!Array.isArray(state?.sheets)||!Array.isArray(state.basket)||!state.basket.length)continue;
+    const items=state.basket.map(item=>catalog.find(it=>it.id===item?.id));
+    if(items.some(item=>!item))continue;
     const current=state.sheets[state.active]??state.sheets.at(-1);
-    if(!Object.hasOwn(products,current.kind))continue;
-    const query=new URLSearchParams({resume:state.basket.map(it=>it.id).join(',')});
+    const query=new URLSearchParams({resume:items.map(it=>it.id).join(',')});
     if(state.example)query.set('example','1');
     if(state.ref)query.set('ref',state.ref);
-    drafts.append(tile('/make/?'+query+'#studio',sketchURL(current),products[current.kind].name,
-      state.basket.map(it=>it.name).join('、')+'（'+state.sheets.length+' 张画稿）'));
+    const href='/make/?'+query+'#studio';
+    const names=items.map(it=>it.name).join('、');
+    if(current?.options&&Object.hasOwn(products,current.kind)){
+      let image;
+      try{image=sketchURL(current)}catch{continue}
+      drafts.append(tile(href,image,products[current.kind].name,
+        names+'（'+state.sheets.length+' 张画稿）'));
+    }else if((state.lines?.length||state.tale?.personal||state.brief)&&Object.hasOwn(designers,state.agent)){
+      drafts.append(tile(href,items[0].src,'继续与 '+designers[state.agent][0]+' 对话',names));
+    }
   }
   const entries=new Map(works.map(([name,,code])=>[code,[name,'/gallery/art/'+code+'.webp','/gallery/?show='+code]]));
   for(const post of posts){
@@ -34,8 +45,9 @@ function render(){
   for(const grid of [drafts,recipes,stars])grid.parentElement.hidden=!grid.childElementCount;
   const hasWork=!!(drafts.childElementCount||recipes.childElementCount);
   $('#empty').hidden=hasWork;
-  $('#notice').hidden=!hasWork;
+  $('#notice').hidden=!hasWork||!$('#account').hidden;
 }
 render();
+mountAccount(render);
 window.addEventListener('pageshow',e=>{if(e.persisted)render()});
 window.addEventListener('storage',render);

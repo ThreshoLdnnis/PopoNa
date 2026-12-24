@@ -4,6 +4,8 @@ import {prepareNote,saveNote} from './note.js';
 import {savePrint} from './save.js';
 import {localRecipe,storeRecipe} from '../shared/archive.js';
 import {snapshot,unpack,openShare} from './share.js';
+import {api} from '../shared/api.js';
+import {submission,runAction} from '../shared/social.js';
 
 const $=selector=>document.querySelector(selector);
 const params=new URLSearchParams(location.search);
@@ -156,13 +158,60 @@ function setupWorkshop(){
   };
   $('#workshop').onclick=()=>dialog.showModal();
   $('#saveWorkshop').onclick=()=>{
-    const lines=['工坊询样单 · 草稿未发送',title,...rows.map(row=>row.join('　'))];
+    const lines=[$('#reviewHeading').textContent,title,...rows.map(row=>row.join('　'))];
+    if($('#reviewNote').value.trim())lines.push('补充说明　'+$('#reviewNote').value.trim());
     const file=new Blob([lines.join('\n\n')],{type:'text/plain;charset=utf-8'});
     const link=document.createElement('a');
     link.download=title+' · 工坊询样单.txt';
     link.href=URL.createObjectURL(file);
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+}
+async function enableDelivery(){
+  let user;
+  try {
+    const info=await api('/api/status');
+    if(info.storage==='browser')return;
+    user=info.user;
+  }
+  catch { return; }
+  if(!user){
+    $('#workshopView .handoff a').hidden=false;
+    if(!$('#publish').hidden){
+      $('#publish').textContent='登录后发布到社区';
+      $('#publish').onclick=()=>location.assign('/mine/');
+    }
+    return;
+  }
+  const code=snapshot(kind,pick||{kind});
+  if(!code)return;
+  const sender=submission('/api/workshop/requests');
+  const submit=$('#submitReview');
+  const note=$('#reviewNote');
+  const status=$('#reviewStatus');
+  $('#reviewOnline').hidden=false;
+  $('#workshopView .handoff').hidden=true;
+  submit.onclick=()=>runAction(submit,status,async()=>{
+    const message=note.value.trim();
+    const receipt=await sender({kind,code,note:message});
+    $('#reviewHeading').textContent='工坊询样单 #'+receipt.id+' · 已提交';
+    status.textContent='工坊已收到询样单 #'+receipt.id+'，可在“查看进度”中跟进。';
+    submit.hidden=true;
+    note.value=message;
+    note.disabled=true;
+  });
+  const publish=$('#publish');
+  if(!pick || (shareTag&&!saved))return;
+  publish.hidden=false;
+  publish.textContent='发布到社区';
+  publish.onclick=()=>{
+    if(!window.confirm('确定用 '+user.username+' 公开这版设计、设计师和所选材料吗？聊天和旧物故事保持私密。'))return;
+    $('#feedback').hidden=false;
+    runAction(publish,$('#feedback'),async()=>{
+      await api('/api/community/posts',{method:'POST',body:{kind,code}});
+      location.assign('/community/#live');
+    });
   };
 }
 function setupRecipe(){
@@ -264,6 +313,10 @@ function route(){
     back.textContent='← 全部作品';
   }else if(saved){
     back.href='../mine/';back.textContent='← 我的作品';
+  }else if(params.get('from')==='workshop'){
+    back.href='../community/workshop.html';back.textContent='← 工坊询样单';
+  }else if(params.get('from')==='members'){
+    back.href='../community/#live';back.textContent='← 社区作品';
   }else if(params.get('from')==='community'){
     back.href='../community/#shared';back.textContent='← 社区作品';
   }else if(fromGallery || shareTag || !design.picked){
@@ -311,6 +364,7 @@ if (design) {
   }
   if(cabinet)setupCabinet();
   setupRecipe();
+  enableDelivery();
   route();
   window.addEventListener('hashchange',()=>{
     const nextTag=location.hash.includes('~')?location.hash.slice(location.hash.indexOf('~')):'';

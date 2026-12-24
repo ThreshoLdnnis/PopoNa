@@ -60,10 +60,10 @@
             <div class="ask-head"><strong id="askBrief"></strong><button type="button" class="ask-close" aria-label="关闭选项"><svg><use href="#cross"/></svg></button></div>
             <div id="directions" role="group" aria-label="你想怎么用"></div>
           <div class="under">
-            <button type="button" class="network"></button>
             <button id="switchEntry" hidden>切换排版</button><button id="begin">先看几张草图 ↗</button>
           </div>
           </div>
+          <button type="button" class="network" hidden></button>
           <form id="briefForm">
             <textarea rows="1" maxlength="400" id="idea" placeholder="我想……" aria-label="和设计师说说想法"></textarea>
             <button type="button" id="templates" aria-expanded="false">看例子</button>
@@ -132,7 +132,7 @@
             <textarea rows="1" maxlength="500" id="words" aria-label="和设计师说" placeholder="想试试什么？"></textarea>
             <button type="submit" class="send" aria-label="发送"><svg><use href="#sendIcon"/></svg></button>
           </form>
-          <div class="under"><button class="network"></button><button id="switchStyle">换个排版</button></div>
+          <div class="under"><button class="network" hidden></button><button id="switchStyle">换个排版</button></div>
         </div>
       </aside>
     </section>
@@ -158,7 +158,11 @@
   </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <div class="dialog-head"><h2 id="settingsTitle">对话方式</h2><button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
-    <p id="network-detail">选中一稿，就能试着改颜色、外形或零件。输入的文字只留在这个浏览器里。</p>
+    <p id="network-detail"></p>
+    <label id="model-access" hidden>团队体验码
+      <input type="password" id="team-code" maxlength="64" autocomplete="off" spellcheck="false" placeholder="仅开启 DeepSeek 时需要">
+    </label>
+    <span role="alert" id="access-error"></span>
     <div id="net-options"></div>
   </dialog>
   <dialog id="restart" aria-labelledby="restartTitle">

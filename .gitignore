@@ -4,3 +4,12 @@ personal/
 qa/
 __pycache__/
 *.pyc
+.env
+.env.*
+!.env.example
+.venv/
+instance/
+*.sqlite3*
+node_modules/
+PopoNa-Team.txt
+PopoNa-EdgeOne*.zip

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="model/viewer.css">
   <link rel="stylesheet" href="/shared/paper.css">
   <link rel="stylesheet" href="work.css">
+  <link rel="stylesheet" href="/shared/social.css">
   <script type="module" src="/shared/stem.js"></script>
   <script type="module" src="work.js"></script>
 </head>
@@ -78,10 +79,21 @@
   </div>
   <dialog id="workshopView" aria-labelledby="workshopTitle">
     <form method="dialog"><button aria-label="关闭询样单">×</button></form>
-    <p>工坊询样单 · 草稿未发送</p>
+    <p id="reviewHeading">工坊询样单 · 草稿未发送</p>
     <h2 id="workshopTitle"></h2>
     <dl id="workshopDetails"></dl>
-    <p class="handoff">请将询样单和旧件照片一起交给工坊。</p>
+    <p class="handoff">可下载询样单交给工坊。<a href="/mine/" hidden>登录后在线提交 ↗</a></p>
+    <section class="social" id="reviewOnline" hidden>
+      <label>补充尺寸、现状或想请工坊核对的细节
+        <textarea id="reviewNote" maxlength="1000" rows="2" placeholder="选填"></textarea>
+      </label>
+      <small>提交后，工坊可查看用户名、配方、所选材料和补充说明。</small>
+      <div class="actions">
+        <button type="button" id="submitReview">提交询样单</button>
+        <a href="/community/workshop.html">查看进度 ↗</a>
+      </div>
+      <p role="status" id="reviewStatus"></p>
+    </section>
     <button type="button" class="action" id="saveWorkshop">下载询样单 ↓</button>
   </dialog>
   <dialog id="shareView" aria-labelledby="sharedTitle">

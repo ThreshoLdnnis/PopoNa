@@ -1,6 +1,7 @@
 import {products,designers} from './kit.js';
 import {exhibit,matches} from '../shared/journey.js';
 import {defaults} from './edits.js';
+import {workspaceActive,workspaceChanged} from '../shared/cloud.js';
 const BAG='speedwell.bag.v1';
 const PRESSED='speedwell.desk.';
 const CURRENT=PRESSED+'now';
@@ -9,7 +10,15 @@ function read(key){
  try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}
 }
 function write(key,value){
- try{sessionStorage.setItem(key,JSON.stringify(value));return true}catch{return false}
+ if(!workspaceActive())return false;
+ try{
+   const raw=JSON.stringify(value);
+   if(sessionStorage.getItem(key)!==raw){
+     sessionStorage.setItem(key,raw);
+     if(key!==PRESSED+'style')workspaceChanged();
+   }
+   return true;
+ }catch{return false}
 }
 export const catalog=await fetch('/box/items.json').then(r=>r.json());
 const index=new Map(catalog.map(item=>[item.id,item]));

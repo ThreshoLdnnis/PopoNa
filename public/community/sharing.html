@@ -7,12 +7,31 @@
  <link rel="icon" href="/objects/mark-29d.svg">
  <link rel="stylesheet" href="/shared/paper.css">
  <link rel="stylesheet" href="/shared/shelf.css">
+ <link rel="stylesheet" href="/shared/social.css">
  <script type="module" src="sharing.js"></script>
+ <script type="module" src="exchange.js"></script>
 </head>
 <body>
  <main>
   <nav class="discovery" aria-label="找灵感"><a href="/gallery/" id="showroom">精选画廊</a>　<a href="/community/">社区作品</a>　<span aria-current="page">共享旧物</span></nav>
-  <h1>挑一件共享旧物 <small class="sub">示例</small></h1>
+  <h1>挑一件共享旧物</h1>
+  <section id="exchange" class="social" hidden>
+   <p id="signIn"><a href="/mine/">登录</a>后可以分享或预留旧物。</p>
+   <details id="newOffer" hidden>
+    <summary>分享我的旧物</summary>
+    <form>
+      <label>旧物名称<input name="title" required maxlength="60"></label>
+      <label>数量、状态、可交接的场次或地点
+        <textarea name="description" rows="3" maxlength="400" required></textarea>
+      </label>
+      <small>用户名和以上内容将公开展示。请使用公共交接地点，避免填写个人联系方式。</small>
+      <button type="submit">发布旧物</button>
+      <p role="status"></p>
+    </form>
+   </details>
+   <div id="listings"></div>
+  </section>
+  <p class="sub">以下为示例，选择与分享记录仅在当前标签页可见。</p>
   <section id="supplies" hidden><h2></h2><div></div></section>
   <section id="offers" aria-label="共享旧物"></section>
   <template id="offer">

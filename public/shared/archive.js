@@ -1,16 +1,22 @@
-// 展台上访客共用电脑。每个标签页只留本次设计的秘方编号，聊天原文不进社区。
+import {workspaceActive,workspaceChanged} from './cloud.js';
+
+// 访客按标签页存档。开启同步后，私有存档与社区发布仍是两个独立的动作。
 const prefix='speedwell.archive.';
 export function localRecipe(kind,code){
   try{return JSON.parse(sessionStorage.getItem(prefix+kind+'.'+code))}catch{return null}
 }
 export function storeRecipe(kind,code,share=false,pick){
-  if(!code)return false;
+  if(!code||!workspaceActive())return false;
   try{
     const key=prefix+kind+'.'+code;
     const old=localRecipe(kind,code);
     const workspace=pick?.workspace||old?.workspace;
     const keepsake=pick?.workspace?pick.keepsake:old?.keepsake;
-    sessionStorage.setItem(key,JSON.stringify({kind,code,share:share||!!old?.share,workspace,keepsake}));
+    const value=JSON.stringify({kind,code,share:share||!!old?.share,workspace,keepsake});
+    if(sessionStorage.getItem(key)!==value){
+      sessionStorage.setItem(key,value);
+      workspaceChanged();
+    }
     return true;
   }catch{return false}
 }

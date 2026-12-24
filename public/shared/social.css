@@ -1,0 +1,45 @@
+.social {
+  --muted-social:#585f6a;
+  --line-social:#c8ced7;
+  color:#1c1f26;
+  text-align:left;
+  overflow-wrap:anywhere;
+  font:15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif;
+}
+.social [hidden],.social[hidden]{display:none!important}
+.social h2{font:26px/1.5 var(--pen); margin:0 0 12px}
+.social h3{font:22px/1.45 var(--pen);margin:0 0 6px}
+.social button,.social a{color:var(--ink-blue);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.social button{background:none;padding:4px 0;border:0;font:inherit}
+.social button:disabled{cursor:wait;opacity:.56}
+.social .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.social textarea,.social input{
+  display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:9px 12px;
+  border:1px solid var(--line-social);border-radius:6px;background:white;
+  color:#1c1f26;font:inherit;resize:vertical
+}
+.social small,.social-status{display:block;font-size:13px;line-height:1.6;color:var(--muted-social)}
+.social-status:not(:empty){margin:10px 0}
+.social details{padding-block:10px}
+.social summary{cursor:pointer;color:var(--ink-blue)}
+.social .submission{padding-block:14px 20px;border-block-start:1px solid var(--line-social);margin:0}
+.social .recipe-preview{display:flex;align-items:center;gap:15px;text-decoration:none;font:21px/1.5 var(--pen)}
+.social .recipe-preview img{width:86px;height:86px;object-fit:contain}
+.social .recipe-preview small{font:13px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;margin:4px 0}
+.social .message{margin:8px 0 12px;white-space:pre-wrap}
+.social .message button{margin-left:10px;font-size:13px}
+.social .thread{padding:4px 0 4px 16px;border-left:2px solid var(--line-social);margin:10px 0 0}
+.social .thread small{color:var(--ink-blue)}
+.social form{margin:0}
+.social .thread form{display:flex;align-items:center;gap:12px}
+.social .thread input{flex:1;min-width:0}
+.social time{font-size:13px;display:block;color:var(--muted-social)}
+#exchange,#inbox{max-width:660px;margin:16px auto}
+#exchange details{margin-bottom:14px}
+#live{margin:0 0 18px}
+#live summary{font:20px/1.6 var(--pen)}
+#live .feed-status{margin:4px 0 8px}
+#workshopView .social{margin-bottom:10px}
+#workshopView .social p{font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+#workshopView .social a{display:inline-block}
+@media print{.social{display:none}}

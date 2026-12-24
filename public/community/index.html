@@ -8,8 +8,10 @@
   <link rel="icon" href="/objects/mark-29d.svg">
   <link rel="stylesheet" href="/shared/paper.css">
   <link rel="stylesheet" href="community.css">
+  <link rel="stylesheet" href="/shared/social.css">
   <script type="module" src="/shared/visit.js"></script>
   <script type="module" src="community.js"></script>
+  <script type="module" src="members.js"></script>
 </head>
 <body>
   <svg hidden aria-hidden="true">
@@ -37,6 +39,14 @@
     <h1 class="sr">社区</h1>
     <div id="column">
       <nav class="discover-links" aria-label="找灵感"><a href="/gallery/" target="_top">精选画廊</a><span aria-current="page">社区作品</span><a href="/community/sharing.html" target="_top">共享旧物 ↗</a></nav>
+      <section id="live" class="social" hidden>
+        <details id="members">
+          <summary>大家发布的设计</summary>
+          <p id="memberHelp" class="social-status"><a href="/mine/">登录</a>后可评论或在 DIY 秘方页发布自己的作品。</p>
+          <div id="memberPosts"></div>
+        </details>
+        <small>下方为灵感示例，示例中的评论与收藏仅保存在本机。</small>
+      </section>
       <section id="shared" hidden><h2>我分享的设计（模拟）</h2><div id="published"></div></section>
       <div class="strip">
         <div id="circles" role="group" aria-label="关注的频道"></div>

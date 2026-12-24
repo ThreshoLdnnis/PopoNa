@@ -1,4 +1,5 @@
 import {mountPassports} from './passport.js';
+import {workspaceActive,workspaceChanged} from '../shared/cloud.js';
 import {exhibit, exhibits, family, matches, galleryLink, sharingLink} from '../shared/journey.js';
 import {navigation} from '../shared/places.js';
 import {mountShelf} from "./shelf.js";
@@ -81,7 +82,12 @@ function setupStorage(bag, items) {
       basket.append(btn);
     }
     const ref=updateGuide(selected,objects);
-    try{sessionStorage.setItem("speedwell.bag.ref",ref)}catch{}
+    try{
+      if(workspaceActive()&&storedReference()!==ref){
+        sessionStorage.setItem("speedwell.bag.ref",ref);
+        if(selected.length)workspaceChanged();
+      }
+    }catch{}
     const label = selected.length ? "带上选好的 " + selected.length + " 件物品一起设计" : "用示例材料开始设计";
     proceed.setAttribute("aria-label", label);
     proceed.title = label;

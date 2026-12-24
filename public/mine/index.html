@@ -7,11 +7,26 @@
  <link rel="icon" href="/objects/mark-29d.svg">
  <link rel="stylesheet" href="/shared/paper.css">
  <link rel="stylesheet" href="/shared/shelf.css">
+ <link rel="stylesheet" href="account.css">
  <script type="module" src="mine.js"></script>
 </head>
 <body>
  <main>
   <h1>我的作品</h1>
+  <section id="account" aria-label="账号与同步" hidden>
+   <div class="account-bar">
+    <strong id="identity">访客</strong>
+    <a id="inquiries" href="/community/workshop.html">工坊询样单 ↗</a>
+    <button id="login" type="button">登录 / 注册</button>
+    <button id="logout" type="button" hidden>退出账号</button>
+   </div>
+   <p class="sub" id="sync-status" role="status"></p>
+   <div id="sync-actions" hidden>
+    <button id="upload" type="button">保存并同步</button>
+    <button id="restore" type="button">从账号恢复</button>
+    <button id="pause" type="button">暂停同步</button>
+   </div>
+  </section>
   <p id="notice" class="sub">画稿只保存在当前标签页。关掉前，记得保存秘方。</p>
   <div class="library">
   <section hidden><h2>我的秘方</h2><div class="grid" id="recipes"></div></section>
@@ -21,5 +36,17 @@
   <p id="empty" hidden>还没有画稿。</p>
   <p style="margin-top:36px"><a href="/box/">去百宝箱挑旧物 ↗</a>　　 <a href="/gallery/">去画廊找灵感 ↗</a></p>
  </main>
+ <dialog id="auth" aria-labelledby="auth-title">
+  <form id="auth-form" method="dialog">
+   <button type="button" id="close-auth" aria-label="关闭">×</button>
+   <h2 id="auth-title">登录账号</h2>
+   <label>用户名<input required id="username" name="username" autocomplete="username" minlength="2" maxlength="32"></label>
+   <label>密码<input required id="password" type="password" name="password" autocomplete="current-password" minlength="8" maxlength="128"></label>
+   <p class="sub" id="auth-tips">登录后可恢复已保存的选材、护照、对话、画稿和秘方。</p>
+   <p id="auth-error" role="alert"></p>
+   <button id="submit-auth" type="submit">登录</button>
+   <button id="switch-auth" type="button">还没有账号？注册</button>
+  </form>
+ </dialog>
 </body>
 </html>

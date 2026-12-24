@@ -15,7 +15,20 @@ const images = new Map();
 function decode(src){
   if(images.has(src)) return images.get(src);
   const input = fileURLToPath(path(new URL(src).pathname.slice(5)));
-  const data = execFileSync('dwebp',['-quiet',input,'-pam','-o','-'],{maxBuffer:2e6});
+  let data;
+  try {
+    data = execFileSync('dwebp',['-quiet',input,'-pam','-o','-'],{maxBuffer:2e6});
+  } catch(error) {
+    if(error.code!=='ENOENT') throw error;
+    // Windows developer machines may have Pillow but no standalone WebP tools.
+    const decodeWebp = [
+      'import sys',
+      'from PIL import Image',
+      'im=Image.open(sys.argv[1]).convert("RGBA")',
+      'sys.stdout.buffer.write(f"P7\\nWIDTH {im.width}\\nHEIGHT {im.height}\\nDEPTH 4\\nENDHDR\\n".encode()+im.tobytes())'
+    ].join('\n');
+    data=execFileSync(process.env.PYTHON || 'python',['-c',decodeWebp,input],{maxBuffer:2e6});
+  }
   const start = data.indexOf('ENDHDR\n')+7;
   const [,w,h] = data.toString('utf8',0,start).match(/WIDTH (\d+)\nHEIGHT (\d+)\nDEPTH 4/);
   const image={data:data.subarray(start),width:Number(w),height:Number(h)};

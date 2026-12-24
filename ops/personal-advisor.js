@@ -9,6 +9,13 @@ let checked=0;
 let active=null;
 export function isOnline(){return online&&!forced}
 export function isOff(){return forced}
+export function settings(){
+ return {
+   text:'此历史演示版会将材料和最近的对话发送给演示服务。请勿提交个人信息。',
+   options:isOnline()?[['off','只用浏览器改稿']]:[['auto','尝试在线对话']],
+   async select(value){await preferOffline(value==='off');return isOnline()?'已开启。':'目前用本地配方继续。'}
+ };
+}
 function signal(){
  document.body.dataset.online=isOnline();
  for (const el of document.querySelectorAll('.network')){
@@ -33,6 +40,9 @@ export async function connect(force=false){
 }
 export function stop(){active?.abort();active=null}
 export async function ask(payload){
+ const {designerId,limit,localOnly,...legacy}=payload;
+ if(localOnly)return null;
+ payload=legacy;
  stop();
  const abort=new AbortController();active=abort;
  const timeout=setTimeout(()=>abort.abort(),10200);

@@ -27,8 +27,8 @@ export const imageFor = kind=>{
 };
 export const supports = (basket,kind)=>basket.some(item=>(item.id==='stereo'?'headphone':item.id)===products[kind].src);
 const specialty={
- guang:['lamp','nightlight','denim','clock'],sen:['moss','garden','toy'],fang:['speaker','clock','lamp'],
- weave:['denim','speaker','frame'],fold:['lamp','frame','denim'],drift:['clock','toy','garden']
+ guang:['lamp','nightlight','denim','accordion'],sen:['moss','garden','toy','clock'],fang:['speaker','clock','lamp'],
+ weave:['denim','speaker','frame'],fold:['accordion','frame','lamp','denim'],drift:['clock','toy','garden','frame']
 };
 const purpose={use:['speaker','lamp','denim','clock','nightlight'],look:['moss','garden','frame','toy','clock']};
 const prefer=[
@@ -44,9 +44,10 @@ export function interest(text,possible){
  return prefer.find(([kind,re])=>possible.includes(kind)&&re.test(clean))?.[0];
 }
 export function constraint(text,prior=''){
- if(/不想拆|整副留|原封|不拆|不要拆|不能拆|舍不得拆|别拆|不愿意拆|不舍得拆|^(?:保持|保留)原样[。！]?$/.test(text)&&!/只拆|不拆(线|钮|梁|耳罩|喇叭)/.test(text))return 'intact';
+ if(/不想拆|整件保留|整副留|原封|不拆|不要拆|不能拆|舍不得拆|别拆|不愿意拆|不舍得拆|^(?:保持|保留)原样[。！]?$/.test(text)&&!/只拆|不拆(线|钮|梁|耳罩|喇叭)/.test(text))return 'intact';
  if(/不(?:想|要|去|愿意|能)?(?:接|通|用|碰|带|连)电|不要电|只拆外壳|只用外壳|别接电|只用空壳|不带任何电/.test(text))return 'outer';
- if(/允许拆|可以拆|全拆|都能拆|能拆开|愿意拆|可以接电|加回灯盖|换成灯盖|恢复供电|都可以拆|拆到内部|随便拆|拆开看看/.test(text))return 'full';
+ if(/可以接电|加回灯盖|换成灯盖|恢复供电/.test(text))return 'full';
+ if(prior!=='outer'&&/允许拆|可以拆|全拆|都能拆|能拆开|愿意拆|拆到内部|随便拆|拆开看看/.test(text))return 'full';
  return prior
 }
 export function keepKnob(text){

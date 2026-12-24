@@ -4,6 +4,7 @@ import {describe} from '../work/catalog.js';
 import {recipes} from '../shared/archive.js';
 import {unpack} from '../make/recipe-code.js';
 import {family} from '../shared/journey.js';
+import {syncInfo,workspaceActive,workspaceChanged} from '../shared/cloud.js';
 
 // 值得先看看的部位，仅用于激发想法。实际保存状况由物主判断。
 const parts={
@@ -58,17 +59,18 @@ export function mountPassports(items,bag,toggle,visible){
     $('reuseCount').textContent='已重新用上 '+records.filter(x=>x.reused).length+' 件';
   }
   function save(){
-    if(!current)return;
+    if(!current||!workspaceActive())return;
     try{
       sessionStorage.setItem(prefix+current.item.id,JSON.stringify(current.record));
-      $('savedNote').textContent='已保存在当前标签页';
+      workspaceChanged();
+      $('savedNote').textContent=saveNotice();
       updateStats();
     }catch{$('savedNote').textContent='当前标签页无法保存记录'}
   }
   function open(item,piece,added=false){
     const record=read(item.id);
     current={item,piece,record};
-    $('savedNote').textContent='记录只保存在当前标签页';
+    $('savedNote').textContent=saveNotice();
     if(added){
       recorded.add(item.id);
       record.added ||= new Date().toLocaleDateString('zh-CN');
@@ -144,6 +146,15 @@ export function mountPassports(items,bag,toggle,visible){
     url.searchParams.set('passport',item.id);
     window.top.location.assign(url.href);
   };
+  function saveNotice(){
+    const meta=syncInfo();
+    if(!meta.enabled)return '记录保存在当前标签页';
+    if(meta.error)return '已保存在本页，请到「我的作品」检查同步';
+    return meta.dirty?'已保存在本页，等待同步':'已同步到个人账号';
+  }
+  window.addEventListener('popona-sync',()=>{
+    if(dialog.open)$('savedNote').textContent=saveNotice();
+  });
   updateStats();
   window.addEventListener('pageshow',e=>{
     if(!e.persisted)return;

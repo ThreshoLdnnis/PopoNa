@@ -11,6 +11,9 @@ parser.add_argument('--personal',action='store_true',help='Private local-only bu
 personal=parser.parse_args().personal
 dest=root/('personal' if personal else 'build')
 esbuild=os.environ.get('ESBUILD') or shutil.which('esbuild')
+if not esbuild:
+    binary=next((p for p in (root/'node_modules/@esbuild').glob('*/**/esbuild*') if p.name in ('esbuild','esbuild.exe') and p.is_file()),None)
+    if binary:esbuild=str(binary)
 if not esbuild:raise SystemExit('Set ESBUILD to esbuild 0.25.12.')
 allowed={'.css','.js','.html','.txt','.jpg','.webp','.svg','.woff2','.json'}
 def audit(base):
@@ -21,7 +24,7 @@ def audit(base):
             for attr,value in attrs:
                 if not value or attr not in ('src','href','poster'):continue
                 if value.startswith('https://') and tag=='a' and p.name=='credits.html':continue
-                url=urlsplit(urljoin('/'+str(p.relative_to(base)),value))
+                url=urlsplit(urljoin('/'+p.relative_to(base).as_posix(),value))
                 assert not (url.netloc or url.scheme),(p,value)
                 dest=base/unquote(url.path.lstrip('/'))
                 if dest.is_dir():dest/='index.html'
@@ -32,20 +35,20 @@ def audit(base):
         if p.is_dir():continue
         assert p.is_file() and p.stat().st_size and p.suffix.lower() in allowed,p
         if p.suffix in ('.webp','.jpg','.woff2'):continue
-        s=p.read_text()
+        s=p.read_text(encoding='utf-8')
         if personal and p.relative_to(base).as_posix()=='make/desk.js':
             s=s.replace('http://127.0.0.1:4374','')
         if not personal and p.suffix=='.js':
-            assert '/api/design' not in s and '/api/status' not in s,p
+            assert not re.search(r'api\.deepseek\.com|DEEPSEEK_API_KEY|Authorization:\s*Bearer',s),p
         assert not re.search(r'127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\]|file://|/Users/|sk-[a-zA-Z0-9_-]{17,}|PRIVATE KEY|api\.openai-next\.com',s),p
         if p.suffix=='.html':Links().feed(s)
         if p.suffix=='.json':json.loads(s)
         if p.suffix=='.js' and '.min.' not in p.name:
-            subprocess.run(['node','--input-type=module','--check'],input=s,text=True,check=True,stdout=subprocess.DEVNULL)
-    for item in json.loads((base/'box/items.json').read_text()):
+            subprocess.run(['node','--input-type=module','--check'],input=s.encode('utf-8'),check=True,stdout=subprocess.DEVNULL)
+    for item in json.loads((base/'box/items.json').read_text(encoding='utf-8')):
         assert (base/item['src'].lstrip('/')).is_file(),item['id']
 audit(source)
-catalog=json.dumps(json.loads((source/'box/items.json').read_text()),ensure_ascii=False,separators=(',',':'))
+catalog=json.dumps(json.loads((source/'box/items.json').read_text(encoding='utf-8')),ensure_ascii=False,separators=(',',':'))
 # Ship the same material list inside the two entry modules. A cold visit no longer
 # needs a second round trip before the visitor can begin selecting an item.
 transforms={'make/state.js':("await fetch('/box/items.json').then(r=>r.json())",catalog),
@@ -58,14 +61,16 @@ with tempfile.TemporaryDirectory(dir=root) as temp:
         shutil.copyfile(root/'ops/personal-advisor.js',site/'make/advisor.js')
     for name,(old,new) in transforms.items():
         p=site/name
-        data=p.read_text()
+        data=p.read_text(encoding='utf-8')
         assert data.count(old)==1
-        p.write_text(data.replace(old,new))
-    entries=['make/desk.js','box/box.js','gallery/wall.js','community/community.js','community/sharing.js','mine/mine.js','work/share.js']
+        p.write_text(data.replace(old,new),encoding='utf-8')
+    entries=['make/desk.js','box/box.js','gallery/wall.js','community/community.js','community/sharing.js',
+             'community/members.js','community/workshop.js','community/exchange.js','mine/mine.js',
+             'work/share.js','shared/social.js','shared/workspace.js','shared/recipe-list.js']
     meta=temp/'modules.json'
     subprocess.run([esbuild,*entries,'--bundle','--format=esm','--target=es2022','--charset=utf8','--minify','--legal-comments=inline',
                     '--outbase=.','--outdir='+str(temp/'bundles'),'--metafile='+str(meta)],check=True,cwd=site)
-    for name in json.loads(meta.read_text())['inputs']:
+    for name in json.loads(meta.read_text(encoding='utf-8'))['inputs']:
         if name.endswith('.js') and name not in entries and not name.startswith(('work/','shared/')):
             (site/name).unlink()
     # The QR encoder and its license header must stay together when bundled.

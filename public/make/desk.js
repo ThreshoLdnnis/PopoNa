@@ -4,7 +4,7 @@ import {element,button,img,title,board,addDrawing,shelve,canPhoto,canModel} from
 import {snapshot} from './recipe-code.js';
 import {catalog,initial,chosen,draftMaterials,fromBasket,remember,applyBasket,restore,saveChoice,setStyle,styleFromURL} from './state.js';
 import {products,designers,greet,welcome,proposals,constraint,keepKnob,interest,nameFor,promptsFor} from './kit.js';
-import {ask,personal,isOff,isOnline,preferOffline,connect,stop} from './advisor.js';
+import {ask,settings,isOnline,connect,stop} from './advisor.js';
 import {inspirations,showInspiration} from './inspiration.js';
 import {revise,defaults,combineEdits} from './edits.js';
 import {sketchURL} from './art.js';
@@ -12,6 +12,7 @@ import {showSheet,materialReply,asksSupplies} from './sheet.js';
 import {inkFrame} from './ink.js';
 import {splitter} from './split.js';
 import {openPicker} from '../designers/picker.js';
+import {api} from '../shared/api.js';
 import {hasStory,begin as beginStory,memoryOf,replies,questions,aloud,hear} from './story.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -34,7 +35,7 @@ const canvas=board(()=>state,selectionChanged,{
  spoil:()=>params.get('review')==='fail'&&Math.random()<.5
 });
 const more=()=>proposals(state.basket,state.agent,state.mood,state.wish,state.limit);
-const paperIdeas=()=>state.sheets.length||proposals(state.basket,state.agent).length?[]:inspirations(state.basket);
+const paperIdeas=()=>state.sheets.length||['intact','outer'].includes(state.limit)||proposals(state.basket,state.agent).length?[]:inspirations(state.basket);
 const stages={counter:2,studio:3};
 const defaultsFor=id=>catalog.find(i=>i.id===id);
 function itemImage(item){
@@ -208,7 +209,21 @@ function selectAgent(id){
  renderHeader();counter();save();
 }
 function openStaff(){
- if(!busy)openPicker(selectAgent,state.agent);
+ if(busy)return;
+ openPicker(selectAgent,state.agent);
+ if(!isOnline())return;
+ const cards=[...document.querySelectorAll('#studioList .staff')];
+ const body={basket:state.basket.map(({id})=>({id})),limit:state.limit};
+ api('/api/design/compare',{method:'POST',body}).then(({proposals})=>{
+   for(const {designerId,ideas,reply,check} of proposals){
+     const card=cards.find(node=>node.dataset.id===designerId);
+     if(!card?.isConnected)continue;
+     const origin=card.querySelector('.staff-intro span');
+     const topic=ideas.length?nameFor(ideas[0]):reply;
+     const advice=ideas.length?check:designers[designerId][2];
+     origin.replaceChildren(element('strong',topic),' · '+advice);
+   }
+ }).catch(()=>{}); // Keep the illustrated biographies available offline.
 }
 function materialTray(recommended){
  const tray=$('#goods');tray.replaceChildren();
@@ -257,11 +272,12 @@ function chooseMood(mood,label){
  },{shortcut:true});
 }
 function startSketch(text=''){
- consult(text,null,()=>{
+ const quick=isOnline()&&!state.brief&&!state.tale&&!inspiration()&&!state.wish;
+ consult(text,null,reply=>{
    if(state.tale)carryStory(state.tale);
    state.limit=constraint(text,state.limit);
-   launch(text,null);
- },{shortcut:true,sketch:true});
+   launch(text,reply);
+ },{shortcut:true,local:!quick,sketch:true});
 }
 function inspiration(){
  const ref=exhibit(state.ref);
@@ -292,7 +308,7 @@ function counter(){
    try{savedStory=JSON.parse(sessionStorage.getItem('speedwell.passport.'+source.id))?.note?.trim()||''}catch{}
  }
  if(savedStory&&state.tale&&!state.tale.personal)state.tale=null;
- if(!savedStory&&!state.tale&&hasStory(state,objects))state.tale=beginStory();
+ if(!isOnline()&&!savedStory&&!state.tale&&hasStory(state,objects))state.tale=beginStory();
  if(state.tale&&!state.tale.personal&&state.agent!=='guang')state.tale=null;
  told(spokenBefore());
  displayStaff();materialTray(top.slice(0,1));
@@ -413,6 +429,7 @@ function appendMsg(m){
    card.append(attachment);
    if(m.workshop)card.append(button('查看秘方和工坊评估 ↗',()=>openWork(s,true),'document'));
  }
+ if(m.check)card.append(element('span','制作前确认 · '+m.check,'meta review'));
  if(m.meta&&!m.meta.startsWith('本地'))card.append(element('span',m.meta,'meta'));
  if(m.note){
     const b=button('存下这个想法 ↓',()=>saveNote(m.text),'link');card.append(b);
@@ -682,14 +699,28 @@ for(const d of $$('dialog'))d.addEventListener('click',e=>{
  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)d.close();
 });
 for(const b of $$('.network'))b.onclick=()=>{
- const opt=$('#net-options');
- if(!personal){$('#settings').showModal();return}
- const off=isOff();
- opt.replaceChildren(button(off||!isOnline()?'尝试在线对话 ↗':'只用本地模式',async()=>{
-   $('#settings').close();await preferOffline(!off&&isOnline());
-   inform(isOnline()?'在线对话已开启。':isOff()?'已切到本地。':'目前用本地配方继续。');
- }));
- $('#settings').showModal();
+ if(busy)return;
+ const {text,options,select,invite}=settings();
+ const code=$('#team-code'),error=$('#access-error'),dialog=$('#settings');
+ code.value='';error.textContent='';
+ $('#model-access').hidden=!invite;
+ $('#network-detail').textContent=text;
+ const choose=async value=>{
+   const buttons=$$('#net-options button');
+   if(buttons.some(b=>b.disabled))return;
+   buttons.forEach(b=>b.disabled=true);
+   try{
+     const result=await select(value,code.value.trim());
+     dialog.close();inform(result);
+   }catch(e){
+     error.textContent=e.code==='invite_invalid'?'请输入正确的团队体验码。':e.status===429?'尝试较频繁，请稍后再试。':'暂时无法连接，请稍后再试。';
+     code.focus();
+   }finally{buttons.forEach(b=>b.disabled=false)}
+ };
+ dialog.onclose=()=>{code.value=''};
+ code.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();choose('model')}};
+ $('#net-options').replaceChildren(...options.map(([value,label])=>button(label,()=>choose(value))));
+ dialog.showModal();
 };
 
 
@@ -793,7 +824,7 @@ async function consult(text,s,done,{shortcut=false,local=shortcut,sketch=false,e
    log.append(pending);log.scrollTop=log.scrollHeight;
  }
  setBusy(true);
- // The minimum includes any time spent waiting for the personal advisor.
+ // Keep the sketch animation and the design request concurrent.
  if(drawing)setTimeout(()=>{
    if(request===no)pending.lastChild.textContent=drawing;
  },700);
@@ -801,7 +832,8 @@ async function consult(text,s,done,{shortcut=false,local=shortcut,sketch=false,e
  const before=!local&&isOnline();
  const packet={
     phase:s?'edit':counterScreen?'brief':'chat',text,
-    history:historyForModel(),basket:state.basket.map(({id,name})=>({id,name})),
+    history:historyForModel(),basket:(s?draftMaterials(state,s):state.basket).map(({id,name})=>({id,name})),
+    designerId:state.agent,limit,...(shortcut?{localOnly:true}:{}),
     designer:agent()[0],selected:s?{kind:s.kind,name:nameFor(s.kind),options:s.options}:null,
     available:choices.map(kind=>({kind,name:nameFor(kind)}))
  };
@@ -809,11 +841,20 @@ async function consult(text,s,done,{shortcut=false,local=shortcut,sketch=false,e
  if(request!==no)return;
  cancelRequest(false);
  if(!reply&&before)inform('在线回复暂时没到，先用本地设计继续。');
+ if(reply?.fallback){
+   const why={too_many_requests:'今日模型额度已用完',model_timeout:'模型未及时回复',model_busy:'模型繁忙',
+     model_unavailable:'模型服务暂不可用',model_login_required:'请先登录再开启模型',invite_required:'请重新输入团队体验码'};
+   inform((why[reply.fallback]||'模型暂时不可用')+'，本轮使用设计师规则。');
+ }
  done(reply);
  streamReply();
 }
+function sourceLabel(reply){
+ return reply?.mode==='model'?'AI 对话':reply?.mode==='local'?'设计师规则':'本地建议';
+}
 function briefText(text){
- if(!state.lines.length && !state.brief && !state.tale?.personal && state.basket.some(it=>['headphone','stereo'].includes(it.id)) &&
+ if(isOnline()&&state.tale)carryStory(state.tale);
+ if(!isOnline() && !state.lines.length && !state.brief && !state.tale?.personal && state.basket.some(it=>['headphone','stereo'].includes(it.id)) &&
     /纪念|回忆|第一份兼职|第一次兼职|舍不得扔/.test(text) && !constraint(text)){
    consult(text,null,()=>{
      state.tale=recall(text,greeting());
@@ -834,8 +875,8 @@ function briefText(text){
    const top=more();
    const lead=top.length?products[top[0]].feature:'这篮东西还有几种做法。';
    state.brief=reply?.reply?plainText(reply.reply):lead;
-   state.briefSource=/[吗么呢？?]/.test(state.brief)?'':questionFor();
-   state.briefMode=reply?'AI 对话':'本地建议';
+   state.briefSource=/[吗么呢？?]/.test(state.brief)?'':reply?.check||questionFor();
+   state.briefMode=sourceLabel(reply);
    state.briefIdeas=reply?.ideas||[];
    counter();save();
  },{sketch:wasSecond||!!limit});
@@ -873,7 +914,7 @@ function ranked(text,reply,existing=[]){
  const source=ref && available.includes(ref.kind)?ref.kind:null;
  const preferred=interest(text,available) || (!state.sheets.length ? source : null);
  const requested=(reply?.ideas||existing).filter(k=>available.includes(k));
- const pool=[...new Set([preferred,...requested,...available].filter(Boolean))];
+ const pool=reply?.designerId?requested:[...new Set([preferred,...requested,...available].filter(Boolean))];
  if(!pool.length)return [];
  // With more than one source, show what the different objects could become.
  const picks=pool.slice(0,3);
@@ -907,7 +948,7 @@ function launch(text,reply){
  const drawings=ids.map(k=>propose(k,all));
  if(first)arrangeFirst(drawings);
  const answer=reply?.reply?plainText(reply.reply):quickFallback(ids,all);
- line('assistant',answer,{ids:drawings.map(s=>s.id),meta:reply?'AI 建议':'本地建议',note:!drawings.length&&(!!reply||!paperIdeas().length)});
+ line('assistant',answer,{ids:drawings.map(s=>s.id),meta:sourceLabel(reply),check:reply?.check,note:!drawings.length&&(!!reply||!paperIdeas().length)});
  state.active=drawings.length===1?drawings[0].id:null;state.photos=false;
  state.brief='';state.briefSource='';state.briefMode='';state.briefIdeas=[];
  changeView('studio');
@@ -923,7 +964,8 @@ function showNote(text){
      showInspiration(empty,state.basket,index,choose);
      save();
    };
-   choose(state.noteIndex||0);return;
+   const mentioned=paperIdeas().findIndex(note=>text.includes(note.title));
+   choose(mentioned>=0?mentioned:state.noteIndex||0);return;
  }
  empty.replaceChildren(img('/shared/states/rest.svg'),element('p',text));
  const link=element('a','再挑几件旧物 ↗');link.href='/box/';link.target='_top';empty.append(link);
@@ -954,7 +996,7 @@ function variantProto(s,text,edit,reply){
  const reasoning=detail&&detail.length<=60&&!/已经|我会|帮你|改好了|已为|一起改|留作音量|生成/.test(detail)?detail:'';
  const selectedReason=reasoning.split(/[。！？]/).filter(t=>t&&t.length>6&&!/灯头压低|光调暖|旋钮放大|光改暖|光线调暗|压低灯头/.test(t)).at(-1);
  const answer=desc+(reminder||(selectedReason?selectedReason+'。':''));
- line('assistant',answer,{ids:[next.id],meta:(reply?.edit?'AI 对话':'本地改稿')+' · 从 v'+s.version+' 改来'});
+ line('assistant',answer,{ids:[next.id],meta:sourceLabel(reply)+' · 从 v'+s.version+' 改来',check:reply?.check});
  next.request=text;
  if(canvas.active()===s)canvas.reveal([s,next],next);
  else{canvas.refresh(next);inform(title(next)+'画好了，点对话里的图可以看。')}
@@ -1004,7 +1046,7 @@ function wantsIdeas(s,text,choices,limit){
 }
 function discuss(text,shortcut=false){
  const notes=paperIdeas();
- if(notes.length&&(shortcut||!personal||!isOnline())){
+ if(notes.length&&(shortcut||!isOnline())){
    return consult(text,null,()=>answerNote(notes,text),{shortcut,local:true});
  }
  const original=canvas.active();
@@ -1019,7 +1061,7 @@ function discuss(text,shortcut=false){
  const step=s&&!revise(s,text).summary?stepIn(text):'';
  if(step){takeStep(step,s,text);return}
  const warm=state.sheets.length&&!(s&&revise(s,text).summary)&&!interest(text,Object.keys(products))?smallTalk(text,s):'';
- if(warm)return consult(text,s,()=>{
+ if(warm&&!isOnline())return consult(text,s,()=>{
    line('user',text,{ids:s?[s.id]:[],direct:true});line('assistant',warm);renderLog();save();
  },{shortcut,local:true});
  if(s&&s!==original){
@@ -1052,8 +1094,9 @@ function discuss(text,shortcut=false){
    }
    const choices=ranked(text,reply);
    const explicit=interest(text,choices);
-   if(s&&canvas.active()===s&&!choices.length&&limit)canvas.select(null);
-   const showIdeas=wantsIdeas(s,text,choices,limit);
+   const eligible=proposals(state.basket,state.agent,state.mood,text,limit);
+   if(s&&canvas.active()===s&&!choices.length&&limit&&!eligible.includes(s.kind))canvas.select(null);
+   const showIdeas=wantsIdeas(s,text,eligible,limit);
    let result=[];
    if(showIdeas&&choices.length&&(!reply||reply.ideas.length||explicit||!state.sheets.length)&&canvas.active()===s){
      const ids=explicit?[explicit]:choices;
@@ -1064,9 +1107,10 @@ function discuss(text,shortcut=false){
    const documentRequest=s&&!showIdeas&&isQuestion(text);
    const fallback=s&&!showIdeas?(documentRequest?materialReply(s,draftMaterials(state,s),text):
        localEdit?.missed?'这处还画不了。可以试试「'+products[s.kind].hint+'」。':'这一处已经是这样了，我保留了原稿。'):quickFallback(choices,text);
-   const answer=plainText(reply?.edit&&!result.length&&/改好|改成了|已经|我把|好了|已将/.test(reply.reply)?fallback:reply?.reply||fallback);
+   const useSheet=documentRequest&&asksSupplies(text);
+   const answer=plainText(useSheet||reply?.edit&&!result.length&&/改好|改成了|已经|我把|好了|已将/.test(reply.reply)?fallback:reply?.reply||fallback);
    const needsNote=!result.length&&!documentRequest;
-   line('assistant',answer,{ids:result.map(a=>a.id),meta:reply?'AI 建议'+(needsNote?' · 未改稿':''):'本地建议',note:needsNote,spec:documentRequest?s.id:null});
+   line('assistant',answer,{ids:result.map(a=>a.id),meta:sourceLabel(reply)+(needsNote?' · 未改稿':''),check:reply?.check,note:needsNote,spec:documentRequest?s.id:null});
    if(!state.sheets.length)showNote(answer);
    renderLog();save();
  };
@@ -1087,8 +1131,11 @@ for(const box of [log,$('.welcome')]){
 bind(idea,briefText);bind(words,discuss);
 setStyle(styleFromURL());
 
-if(personal)$('#network-detail').textContent='发送后，模型会收到文字、已选材料名称、当前草图参数和最近几句对话。请避免输入个人信息。';
-connect();
+connect().then(online=>{
+ if(online&&!busy&&state.phase==='counter'&&state.tale?.turns.length===1&&!idea.value){
+   state.tale=null;counter();
+ }
+});
 changeView(state.phase);
 window.addEventListener('pageshow',e=>{
  if(e.persisted){

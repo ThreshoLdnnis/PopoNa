@@ -146,6 +146,10 @@ body{--edge:clamp(16px,1.9vw,30px);--chat:clamp(360px,29vw,500px);--talk:clamp(1
 #chatForm .send{width:34px;height:34px;border-radius:9px 10px 8px 10px;position:relative}
 #chatForm .send:disabled{background:#eceef1;color:#8d939b}
 #chat .under{display:none}
+#chat .under:has(.network:not([hidden])){display:flex;order:3;padding:5px 0 0;min-height:0}
+#chat .under #switchStyle{display:none}
+#brief .brief-compose>.network{align-self:flex-start;order:3;padding:6px 0 0;line-height:1.4}
+#log .review{display:block;white-space:normal;line-height:1.6;color:#536459;text-align:left}
 
 /* 构思：同一个版面，画布上先放带来的旧物 */
 body:not(.in-studio) #brief{min-height:0;height:calc(100dvh - var(--bar));display:grid;place-items:stretch;padding:8px clamp(16px,1.9vw,30px) 22px}
@@ -201,7 +205,7 @@ body:not(.in-studio) #brief{min-height:0;height:calc(100dvh - var(--bar));displa
 #begin{color:var(--blue)}
 #begin:hover{text-decoration:none}
 #brief .under{order:1;padding:0;margin:0 0 12px;min-height:0}
-#brief .under .network,#switchEntry{display:none}
+#switchEntry{display:none}
 #briefForm{order:2;position:relative;border:0;padding:8px 9px 8px 15px;gap:8px}
 #briefForm .ink{stroke-width:1.4}
 #briefForm:focus-within .ink{stroke:var(--blue)}

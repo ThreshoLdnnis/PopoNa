@@ -1,0 +1,23 @@
+#account{max-width:620px;margin:16px auto 26px;padding-bottom:15px;border-bottom:1px solid #d8d7d0}
+.account-bar,#sync-actions:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 20px}
+.account-bar strong{overflow-wrap:anywhere;font:21px/1.35 var(--pen)}
+#account button,#account a{font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#sync-status{margin-top:8px}
+#sync-actions{margin-top:12px}
+#auth{color:inherit;border:1px solid #b2b2a9;width:min(410px,92vw);padding:26px 32px;background:#fff;box-shadow:0 14px 44px #20243c23}
+#auth::backdrop{background:#1c1f264d;backdrop-filter:blur(4px)}
+#auth h2{margin:0 0 18px;font-size:29px}
+#auth button{padding:5px 10px}
+#close-auth{position:absolute;top:10px;right:12px;font-size:23px}
+#auth label{display:block;font-size:15px;margin-top:12px}
+#auth input{display:block;border:1px solid #b2b2a9;margin-top:4px;padding:7px 10px;width:100%;font:inherit;border-radius:2px}
+#auth-tips{margin-top:14px}
+#auth-error,#account[data-error] #sync-status{color:#983d28}
+#auth-error:empty{display:none}
+#auth-error{font-size:14px;margin-top:9px}
+#auth #submit-auth,#account #upload{display:inline-block;font:17px/1.6 var(--pen);color:white;padding:5px 22px;border-radius:22px;background:var(--ink-blue);text-decoration:none}
+#auth #submit-auth{margin-top:18px}
+#switch-auth{font-size:14px}
+#account :disabled,#auth :disabled{opacity:.55;cursor:wait}
+#account button:not([disabled]):hover,#auth button:hover{filter:brightness(1.25)}
+#account [hidden]{display:none}

@@ -1,3 +1,4 @@
+import {workspaceActive,workspaceChanged} from '../shared/cloud.js';
 // 工作台与箱子只交换本页的目录项。返回时按 ID 对照目录重取名称和图片。
 export const bagKey = "speedwell.bag.v1";
 export function makeBag(items, storage) {
@@ -18,8 +19,10 @@ export function makeBag(items, storage) {
     }
   }
   function save() {
+    if(!storage&&!workspaceActive())return;
     try {
       session().setItem(bagKey, JSON.stringify(list()));
+      if(!storage)workspaceChanged();
       saved = true;
     } catch {
       saved = false;

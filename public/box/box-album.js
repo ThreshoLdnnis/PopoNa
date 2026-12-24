@@ -1,3 +1,4 @@
+import {workspaceActive,workspaceChanged} from '../shared/cloud.js';
 // 原片与去底图共用一份物件标识。原来就在箱中的那副耳机仍可直接选。
 const photos = ["racket", "headphone", "bear", "scissors", "cap", "ball"];
 const albumItems = new Map();
@@ -83,7 +84,11 @@ export function connectAlbum(room, box, shelf, leaveGrid, {sample,pick}) {
       await shelf.drop(item,button=>requestAnimationFrame(()=>impact(box,button)));
       const added = Array.from(box.querySelectorAll("[data-shelf]"), b => b.dataset.shelf)
         .filter(id => id === "stereo" || photos.includes(id) && id !== "headphone");
-      try { sessionStorage.setItem(albumKey, JSON.stringify(added)); } catch {}
+      if(!workspaceActive())return;
+      try {
+        sessionStorage.setItem(albumKey, JSON.stringify(added));
+        workspaceChanged();
+      } catch {}
       if(!quiet.matches) await new Promise(resolve=>setTimeout(resolve,950));
       pick(item);
     } finally {
