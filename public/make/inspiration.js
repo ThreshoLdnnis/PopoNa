@@ -183,7 +183,7 @@ export function inspirations(basket) {
 
 function download(doc,note) {
   const body = [
-    '废墟里的婆婆纳　·　灵感纸条',
+    '婆婆纳 PopoNa　·　灵感纸条',
     note.piece+'　→　'+note.title, '', note.text,
     '', '先试试　'+note.first, '另备　'+note.needs, '留意　'+note.check
   ].join('\n');

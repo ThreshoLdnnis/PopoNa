@@ -326,7 +326,7 @@ function route(){
     back.href=continueLink();
     back.textContent='← 回画布';
   }
-  document.title=design.name+(sheet?' · DIY 秘方':' · 3D 拆解')+' | 废墟里的婆婆纳';
+  document.title=design.name+(sheet?' · DIY 秘方':' · 3D 拆解')+' | 婆婆纳 PopoNa';
   if (!sheet) {
     showModel();
     loading.then(()=>{

@@ -56,7 +56,8 @@ transforms={'make/state.js':("await fetch('/box/items.json').then(r=>r.json())",
 with tempfile.TemporaryDirectory(dir=root) as temp:
     temp=Path(temp)
     site=temp/'site'
-    shutil.copytree(source,site)
+    # Retain the archived pitch deck in source control only.
+    shutil.copytree(source,site,ignore=shutil.ignore_patterns('slides'))
     if personal:
         shutil.copyfile(root/'ops/personal-advisor.js',site/'make/advisor.js')
     for name,(old,new) in transforms.items():

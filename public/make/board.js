@@ -85,14 +85,17 @@ export function board(get,change,hooks={}){
    $('#out').disabled=z<=.13;$('#in').disabled=z>=3;
    follow(animated);
  }
- const width=s=>canModel(s)?STEP*2+W:STEP+W;
+ // 只为可见的格子留位置。效果图完成后，才会出现第三个格子。
+ const width=s=>canModel(s)&&(has(s,'photo')||job(s,'model'))?STEP*2+W:STEP+W;
  function fit(list=sheets(),animated=true){
    if(!list.length||!field.clientWidth)return;
    const l=Math.min(...list.map(s=>s.x))-40,t=Math.min(...list.map(s=>s.y))-60;
    const r=Math.max(...list.map(s=>s.x+width(s)))+34,b=Math.max(...list.map(s=>s.y))+W+40;
-   const w=field.clientWidth,h=field.clientHeight-112;
+   const compact=field.clientWidth<600;
+   const top=compact?62:48;
+   const w=field.clientWidth,h=field.clientHeight-top-(compact?49:64);
    const z=Math.max(.13,Math.min((w-24)/(r-l),(h-16)/(b-t),1.1));
-   Object.assign(cam(),{z,x:(w-(l+r)*z)/2,y:48+(h-(t+b)*z)/2});
+   Object.assign(cam(),{z,x:(w-(l+r)*z)/2,y:top+(h-(t+b)*z)/2});
    renderCamera(animated);
  }
  // 新稿已经看得见就不动画布
@@ -205,7 +208,19 @@ export function board(get,change,hooks={}){
    clearInterval(timer);
    if(working===j){working=null;hooks.working?.('',0)}
    if(!j.off&&rows.has(s.id)&&sheets()[s.id]===s){
-     pieces(s);sync();change(false);
+     pieces(s);sync();
+     // 展开新的 3D 按钮时，跟随仍在视口内的选中稿，保留手动特写。
+     if(p==='photo'&&s.photo&&canModel(s)&&!queue.length&&!closeUp&&!pair){
+       const {x,y,z}=cam();
+       const here=x+s.x*z>=0 && x+(s.x+W)*z<=field.clientWidth &&
+         y+s.y*z>=0 && y+(s.y+W)*z<=field.clientHeight;
+       if(here&&x+(s.x+width(s))*z>field.clientWidth){
+         const visible=sheets().filter(row=>x+row.x*z>=0&&x+(row.x+W)*z<=field.clientWidth&&
+           y+row.y*z>=0&&y+(row.y+W)*z<=field.clientHeight);
+         fit(visible);
+       }
+     }
+     change(false);
      if(p!=='sketch'&&s[p])hooks.done?.(s,p,queue.length);
    }
    next();
@@ -334,8 +349,10 @@ export function board(get,change,hooks={}){
  function look(s,p='sketch'){
    if(pair)leavePair();
    closeUp=tag(s,p);select(s,false,p);
-   const w=field.clientWidth,h=field.clientHeight-150,z=Math.min(2.6,(w-60)/W,(h-20)/W);
-   Object.assign(cam(),{z,x:(w-W*z)/2-(s.x+AT[p])*z,y:88+(h-W*z)/2-s.y*z});renderCamera(true);change(false);
+   const w=field.clientWidth,top=Math.min(88,field.clientHeight*.28);
+   const h=field.clientHeight-top-Math.min(62,field.clientHeight*.22);
+   const z=Math.max(.13,Math.min(2.6,(w-60)/W,(h-20)/W));
+   Object.assign(cam(),{z,x:(w-W*z)/2-(s.x+AT[p])*z,y:top+(h-W*z)/2-s.y*z});renderCamera(true);change(false);
  }
  function unfold(s){
    look(s,'model');const view=views.get(s.id);

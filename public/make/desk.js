@@ -9,6 +9,7 @@ import {inspirations,showInspiration} from './inspiration.js';
 import {revise,defaults,combineEdits} from './edits.js';
 import {sketchURL} from './art.js';
 import {showSheet,materialReply,asksSupplies} from './sheet.js';
+import {recordBrief,latestBrief,bindDraftBrief,briefSheet,briefDocument,showBrief,showTextPlan} from './brief.js';
 import {inkFrame} from './ink.js';
 import {splitter} from './split.js';
 import {openPicker} from '../designers/picker.js';
@@ -51,11 +52,27 @@ function inform(text){
  toast.textContent=text;toast.hidden=false;clearTimeout(notice);
  notice=setTimeout(()=>toast.hidden=true,3600);
 }
+function refreshBriefActions(){
+ const ready=!!(state.brief||state.lines.length||state.tale?.turns.length>2);
+ for(const b of $$('.open-brief'))b.hidden=!ready;
+}
 function save(){
  if(!remember(state)&&!switching){
    switching=true;inform('这个窗口没能保存草稿，刷新前请先带走秘方。');
  }
 }
+function openBrief(){
+ finishStream?.();
+ const notes=paperIdeas();
+ const note=notes[state.noteIndex]||notes[0];
+ const sheet=briefSheet(state);
+ const basket=sheet?draftMaterials(state,sheet):state.basket;
+ showBrief(briefDocument(state,basket,note),()=>{
+   const field=state.phase==='counter'?idea:words;
+   field.focus({preventScroll:true});
+ });
+}
+for(const b of $$('.open-brief'))b.onclick=openBrief;
 function line(role,text,fields={}){
  state.lines.push({role,text,...fields});
 }
@@ -124,10 +141,10 @@ function renderHeader(){
  const [name,field]=agent();
  const ref=inspiration();
  $('#backBox').href=ref?'/box/?ref='+ref.code:'/box/';
- document.title=(state.phase==='counter'?'设计室':'和 '+name+' 一起做')+' · 废墟里的婆婆纳';
+ document.title=(state.phase==='counter'?'设计室':'和 '+name+' 一起做')+' · 婆婆纳 PopoNa';
  $('#bagOpen span').textContent=(state.example?'试试这些':'我的材料')+' · '+state.basket.length;
  $('#avatar').src=icon(state.agent)+'#active';$('#cursor span').textContent=name;
- $('#chat h2').textContent=name;$('#chat header small').textContent=paperIdeas().length?'旧物手作':field;
+ $('#chat h2').textContent=name;$('#chat header small').textContent=field;
  const materials=$('#materials');materials.replaceChildren();
  state.basket.slice(0,5).forEach((item,i)=>{
    const a=itemImage(item);
@@ -175,16 +192,15 @@ function tellStory(text){
    state.active=null;changeView('studio');canvas.reveal(made,null);save();
  },{shortcut:true});
 }
-// 提问卡片。问题取设计师刚说的最后一句问话
+// 对话里已经出现的提问不再重复占据选项卡。
 function pose(where,question){
  $(where).textContent=question;$(where).closest('.ask').hidden=false;
 }
-const lastQuestion=text=>text.match(/[^。！？]*？/g)?.at(-1).trim();
 for(const b of $$('.ask-close'))b.onclick=()=>{b.closest('.ask').hidden=true;(state.phase==='counter'?idea:words).focus()};
 document.addEventListener('keydown',e=>{
- if(busy||!/^[1-3]$/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.closest?.('textarea,input,select'))return;
+ if(busy||!/^[1-4]$/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.closest?.('textarea,input,select'))return;
  const box=state.phase==='counter'?$('#directions'):$('#prompts');
- if(!box.closest('.ask').hidden)box.children[+e.key-1]?.click();
+ if(box.closest('.ask')?.hidden===false)box.children[+e.key-1]?.click();
 });
 function displayStaff(){
  const people=$('#people');
@@ -199,7 +215,9 @@ function displayStaff(){
    b.setAttribute('aria-pressed',String(id===state.agent));
    people.append(b);
  }
- people.append(button('换位设计师',()=>openStaff()));
+ const switcher=button('换位设计师',openStaff);
+ switcher.setAttribute('aria-haspopup','dialog');
+ people.append(switcher);
 }
 function selectAgent(id){
  if(busy)return;
@@ -230,21 +248,26 @@ function materialTray(recommended){
  const used=[...new Set(recommended.flatMap(k=>[products[k].src,...products[k].parts]))];
  const items=[...state.basket].sort((a,b)=>Number(used.includes(b.id))-Number(used.includes(a.id)));
  const limit=isNarrow.matches?5:8;
- const width=isNarrow.matches?Math.min(35,102/Math.min(items.length,5)):19;
+ const count=Math.min(items.length,limit)+(items.length>limit?2:1);
+ const columns=isNarrow.matches?Math.min(count,4):count<5?count:Math.ceil(count/2);
+ tray.style.setProperty('--columns',columns);
+ tray.style.setProperty('--rows',Math.ceil(count/columns));
  items.slice(0,limit).forEach(({name,id},i)=>{
    const item=defaultsFor(id);
    const b=button('',openBag,items.length<=4||used.includes(id)&&i<2?'in-use':'');
    b.title=name+' · 调整材料';b.setAttribute('aria-label',b.title);
-   const size=Math.max(.61,Math.min(1,item.cm/25));
-   b.style.cssText=`width:min(${width*size}vw,${21*size}svh);height:min(${width*size}vw,${18*size}svh);--angle:${[-5,4,-3,2][i%4]}deg`;
    const a=itemImage(item);a.alt='';b.append(a,element('span',name));tray.append(b);
  });
- if(items.length>limit)tray.append(button('+'+(items.length-limit),openBag,'more'));
+ if(items.length>limit){
+   const extra=button('+'+(items.length-limit),openBag,'more');
+   extra.setAttribute('aria-label','查看其余 '+(items.length-limit)+' 件材料');tray.append(extra);
+ }
  const add=button('',openBag,'bring');
  add.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M5 18.5q8-1.1 26-.7M18 5q-1 11 .2 26"/></svg>';
  add.append(element('span','再带几件'));tray.append(add);
 }
-function resetBrief(){
+function resetBrief(keepPlan=false){
+ if(!keepPlan)recordBrief(state,null);
  Object.assign(state,{tale:null,brief:'',wish:'',mood:'any',limit:'',briefMode:'',briefSource:'',briefIdeas:[]});
 }
 function questionFor(){
@@ -272,7 +295,7 @@ function chooseMood(mood,label){
  },{shortcut:true});
 }
 function startSketch(text=''){
- const quick=isOnline()&&!state.brief&&!state.tale&&!inspiration()&&!state.wish;
+ const quick=isOnline()&&!state.tale&&(!state.brief&&!inspiration()&&!state.wish||!!text);
  consult(text,null,reply=>{
    if(state.tale)carryStory(state.tale);
    state.limit=constraint(text,state.limit);
@@ -296,6 +319,7 @@ function greeting(){
  }[ref.kind];
 }
 function counter(){
+ refreshBriefActions();
  $('sw-stem').hidden=state.example && !state.lines.length && !state.brief && !state.tale?.personal;
  finishStream?.();
  const top=more();
@@ -311,6 +335,7 @@ function counter(){
  if(!isOnline()&&!savedStory&&!state.tale&&hasStory(state,objects))state.tale=beginStory();
  if(state.tale&&!state.tale.personal&&state.agent!=='guang')state.tale=null;
  told(spokenBefore());
+ $('#told').classList.toggle('example-conversation',!!state.tale&&!state.tale.personal);
  displayStaff();materialTray(top.slice(0,1));
  const bubble=$('#greet');bubble.replaceChildren();
  const copy=state.tale?state.tale.turns.at(-1).text:state.brief||greeting();
@@ -319,7 +344,7 @@ function counter(){
  animate($('.speech'));
  const options=$('#directions');options.replaceChildren();
  $('.prior')?.remove();
- pose('#askBrief',state.tale?questions[state.tale.step]:lastQuestion([copy,state.brief?state.briefSource:''].join(' '))||'接下来想怎么做？');
+ pose('#askBrief',state.tale?questions[state.tale.step]:state.brief?'接下来想怎么做？':'选个方向，或直接说');
  const begin=$('#begin');begin.hidden=false;
  if(state.tale){
    const choices=state.tale.step==='recall'?['戴着它熬夜看书','上下学路上听歌','还想留着音量旋钮']:
@@ -343,6 +368,17 @@ function counter(){
    idea.placeholder='也可以直接说你的想法';
    begin.textContent=state.lines.length?'接着看上次的画稿 ↗':top.length?'直接看草图 ↗':'听听建议 ↗';
    begin.onclick=()=>idea.value.trim()?idea.form.requestSubmit():state.lines.length?changeView('studio'):startSketch();
+ }else if(latestBrief(state)){
+   // The server's one question can concern dimensions, use or budget.
+   // Keep the input available instead of assuming the user wants to dismantle something.
+   const plan=latestBrief(state);
+   pose('#askBrief',plan.question&&!copy.includes(plan.question)?plan.question:'还想补充什么？');
+   options.append(button('补充我的要求',()=>idea.focus()));
+   const back=button('换个想法',()=>{resetBrief();counter();save()},'prior');
+   back.setAttribute('aria-label','重新选想法');begin.before(back);
+   idea.placeholder='说说尺寸、预算或使用场景';
+   begin.textContent='先看草图 ↗';
+   begin.onclick=()=>idea.value.trim()?idea.form.requestSubmit():startSketch();
  }else{
    const keys=state.basket.map(i=>i.id);
    const hints=keys.some(k=>['headphone','stereo'].includes(k))?
@@ -398,10 +434,24 @@ $('#templates').onclick=()=>{
  const box=$('#samples');
  box.hidden=!box.hidden;box.replaceChildren();$('#templates').setAttribute('aria-expanded',String(!box.hidden));
  if(!box.hidden){
-   for(const t of promptsFor(state.basket)){
+   const examples=promptsFor(state.basket);
+   if(isOnline())examples.push(state.basket.some(i=>i.id==='denim')?
+     '想做一只随身托特包，保留明线，预算 80 元。':'做一只玄关收纳盘，放钥匙和零钱，不打孔。');
+   for(const t of examples){
      box.append(button(t,()=>{fill(idea,t);box.hidden=true;$('#templates').setAttribute('aria-expanded','false')}));
    }
  }
+};
+$('#samples').onkeydown=e=>{
+ if(e.key==='Escape'){
+   e.preventDefault();$('#templates').click();$('#templates').focus();
+ }
+};
+$('#templates').onkeydown=e=>{
+ if(e.key==='ArrowDown'){
+   e.preventDefault();if($('#samples').hidden)$('#templates').click();
+   $('#samples button')?.focus();
+ }else if(e.key==='Escape'&&!$('#samples').hidden)$('#templates').click();
 };
 document.addEventListener('click',e=>{
  if(!e.target.closest('#templates,#samples')){$('#samples').hidden=true;$('#templates').setAttribute('aria-expanded','false')}
@@ -438,13 +488,14 @@ function appendMsg(m){
 }
 function saveNote(text){
  const a=element('a');
- const data=['废墟里的婆婆纳',state.basket.map(i=>i.name).join('、'),'与 '+agent()[0]+' 讨论的想法',text].join('\n\n');
+ const data=['婆婆纳 PopoNa',state.basket.map(i=>i.name).join('、'),'与 '+agent()[0]+' 讨论的想法',text].join('\n\n');
  a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='旧物设计想法.txt';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 function softenTop(){log.classList.toggle('above',log.scrollTop>14)}
 log.addEventListener('scroll',softenTop,{passive:true});
 function renderLog(){
+ refreshBriefActions();
  finishStream?.();
  log.replaceChildren();
  state.lines.forEach(appendMsg);seat();log.scrollTop=log.scrollHeight;
@@ -536,7 +587,7 @@ function smallTalk(text,s){
  if(isQuestion(text)||constraint(text))return '';
  const ahead=!s?'先点一稿，我们慢慢改。':!s.photo?'要不要先上色，看看做出来的样子？':canModel(s)&&!s.model?'要不要拼成 3D，转着看看？':'要是就它了，我们就定这稿。';
  if(/不喜欢|不好看|难看|丑|不太行|不对劲|差点意思|没感觉|一般般/.test(text))return '哪里不对劲？是颜色、形状，还是整个方向都不像它？你说一处，我另画一稿。';
- if(/舍不得|纪念|想起|以前|记得|小时候|那时候|回忆/.test(text))return '那就让它多留一点原来的样子。旋钮、头梁，还是磨掉漆的那一圈，你最想一眼看到哪一处？';
+ if(/舍不得|纪念|想起|以前|记得|小时候|那时候|回忆/.test(text))return '那就让它多留一点原来的样子。哪处细节让你一眼就能认出它？';
  if(/好看|喜欢|不错|可爱|漂亮|好棒|真好|哇|厉害|满意/.test(text))return (s?'我也喜欢这一稿。':'能合你心意就好。')+ahead;
  if(/谢谢|辛苦/.test(text))return '不客气，它能再用起来就好。'+ahead;
  if(/没想好|不知道|随便|都行|纠结|犹豫/.test(text))return s?'那先别急着定。想想它会摆在哪儿，白天看得多，还是晚上用得多？':'没关系，先凭感觉点一张，看久了不腻的那张多半就是。';
@@ -565,7 +616,8 @@ function announce(news){
 function selectionChanged(focus){
  const s=canvas.active();
  const was=$('#reference').dataset.selected;
- const key=(s?[s.kind,s.id,s.version,!!s.photo,!!s.model].join(':'):'none')+':'+state.sheets.length;
+ const plan=!state.sheets.length&&latestBrief(state);
+ const key=(s?[s.kind,s.id,s.version,!!s.photo,!!s.model].join(':'):'none')+':'+state.sheets.length+':'+(plan?'plan':'');
  if(was!==key){
    const pick=$('#pick');
    pick.hidden=state.phase!=='studio'||!state.sheets.length;
@@ -580,7 +632,12 @@ function selectionChanged(focus){
    const kinds=[...new Set(state.sheets.map(x=>x.kind))];
    const picks=state.keepsake&&kinds.includes('accordion')&&kinds.includes('lamp')?['lamp','accordion']:kinds.slice(0,2);
    const next=s&&nextFor(s);
-   const options=s?[next,s.model&&'拆开看看',...suggestions[s.kind],...further[s.kind]].filter(Boolean).slice(0,4):state.sheets.length?(lampPlans()?['做台灯',...kinds.filter(k=>k!=='lamp').map(k=>'看看'+nameFor(k))].slice(0,3):[...picks.map(k=>'看看'+nameFor(k)),...(state.sheets.every(x=>x.photo)?[]:['给每稿出效果图'])]):paperIdeas().length?['换个做法','还要准备什么？','从哪里开始？']:['只用外壳，不接电','可以拆开'];
+   let options;
+   if(plan)options=['还要准备什么材料？','讨论预算','怎么打样？'];
+   else if(s)options=[next,s.model&&'拆开看看',...suggestions[s.kind],...further[s.kind]].filter(Boolean).slice(0,4);
+   else if(lampPlans())options=['做台灯',...kinds.filter(k=>k!=='lamp').map(k=>'看看'+nameFor(k))].slice(0,3);
+   else if(state.sheets.length)options=[...picks.map(k=>'看看'+nameFor(k)),...(state.sheets.every(x=>x.photo)?[]:['给每稿出效果图'])];
+   else options=paperIdeas().length?['换个做法','还要准备什么？','从哪里开始？']:['只用外壳，不接电','可以拆开'];
    for(const t of options){
      const prompt=button(t,()=>{
        if(busy)return;
@@ -589,7 +646,7 @@ function selectionChanged(focus){
        if(!s&&t==='做台灯'){showLamps();return}
        if(!s&&t.startsWith('看看')){const d=state.sheets.find(x=>'看看'+nameFor(x.kind)===t);if(d){canvas.focus(d);return}}
        if(!s&&t==='给每稿出效果图'){canvas.photos();save();return}
-       discuss(t,true);
+       discuss(t,!plan);
      },t===next?'next':'');
      prompt.disabled=busy;
      prompts.append(prompt);
@@ -616,7 +673,7 @@ function labelLayout(){
 }
 function setHistory(open){
  $('#past').setAttribute('aria-expanded',String(open));
- $('#past').textContent=open?'收起对话':'前面的对话';
+ $('#past').textContent=open?'收起对话':'展开对话';
  $('#chat').classList.toggle('expanded',open);
  log.scrollTop=log.scrollHeight;
 }
@@ -661,7 +718,7 @@ $('#startOver').onclick=()=>{
  idea.value='';changeView('counter');
 };
 $('#returnCounter').onclick=()=>{
- cancelRequest();resetBrief();
+ cancelRequest();resetBrief(true);
  changeView('counter');
 };
 $('#pick').onclick=()=>{
@@ -726,7 +783,7 @@ for(const b of $$('.network'))b.onclick=()=>{
 
 function setBusy(value){
  busy=value;
- for(const b of $$('#people button,#host,#begin,#directions button,#bagOpen,#templates,#materials,#prompts button,#pick,#goods button'))b.disabled=value;
+ for(const b of $$('#people button,#host,#begin,#directions button,#bagOpen,#templates,#materials,#prompts button,#pick,#goods button,.network,.open-brief,.prior,.text-plan button'))b.disabled=value;
  syncField(idea);syncField(words);
 }
 function cancelRequest(keepInput=true){
@@ -799,7 +856,13 @@ function historyForModel(){
    lines.push({role:'assistant',text:greet(state.basket,state.agent)});
    if(state.brief)lines.push({role:'user',text:state.wish},{role:'assistant',text:state.brief});
  }
- return lines.slice(-6);
+ const recent=lines.slice(-6);
+ // Keep the last text-only direction in assistant context when the initial
+ // request leaves the six-turn window. Never present a proposal as user intent.
+ const plan=latestBrief(state);
+ const last=recent.findLast(line=>line.role==='assistant');
+ if(plan&&last&&!state.briefBy.kind&&!canvas.active())last.text='上轮简报目标「'+plan.goal+'」。'+last.text;
+ return recent;
 }
 async function consult(text,s,done,{shortcut=false,local=shortcut,sketch=false,edit=false}={}){
  if(busy)return;
@@ -810,7 +873,7 @@ async function consult(text,s,done,{shortcut=false,local=shortcut,sketch=false,e
  const context=counterScreen?[state.wish,text].join('，'):text;
  const limit=constraint(text,s?.limit??state.limit);
  const choices=proposals(state.basket,state.agent,state.mood,context,limit);
- if(!counterScreen&&sketch)sketch=wantsIdeas(s,text,choices,limit);
+ if(!counterScreen&&sketch)sketch=wantsIdeas(s,text,choices,limit)&&!!(state.sheets.length||!latestBrief(state));
  const drawing=edit&&choices.includes(s.kind)?'正在改稿…':sketch&&choices.length?'正在画草图…':'';
  pending=indicator(counterScreen?agent()[0]+' 在看这几件东西…':asksSupplies(text)?'正在核对用料…':agent()[0]+' 在想…');
  if(counterScreen){
@@ -846,13 +909,17 @@ async function consult(text,s,done,{shortcut=false,local=shortcut,sketch=false,e
      model_unavailable:'模型服务暂不可用',model_login_required:'请先登录再开启模型',invite_required:'请重新输入团队体验码'};
    inform((why[reply.fallback]||'模型暂时不可用')+'，本轮使用设计师规则。');
  }
+ const keepTextPlan=!counterScreen&&!s&&latestBrief(state)&&!state.briefBy.kind&&!reply;
+ if(!keepTextPlan&&(!local||edit||sketch&&text||counterScreen&&text))recordBrief(state,reply,s);
  done(reply);
+ if(state.phase==='studio'&&!state.sheets.length)selectionChanged(false);
  streamReply();
 }
 function sourceLabel(reply){
  return reply?.mode==='model'?'AI 对话':reply?.mode==='local'?'设计师规则':'本地建议';
 }
 function briefText(text){
+ if(state.tale&&!state.tale.personal&&state.tale.turns.length===2&&isOnline())state.tale=null;
  if(isOnline()&&state.tale)carryStory(state.tale);
  if(!isOnline() && !state.lines.length && !state.brief && !state.tale?.personal && state.basket.some(it=>['headphone','stereo'].includes(it.id)) &&
     /纪念|回忆|第一份兼职|第一次兼职|舍不得扔/.test(text) && !constraint(text)){
@@ -868,14 +935,14 @@ function briefText(text){
  const mood=/日常|实用|每天/.test(text)?'use':/欣赏|摆件|装饰|纪念/.test(text)?'look':state.mood;
  consult(text,null,reply=>{
    state.limit=limit;state.mood=mood;
-   if(wasSecond||limit||paperIdeas().length){
+   if(wasSecond||limit||paperIdeas().length||latestBrief(state)&&!reply.ideas.length){
      launch(text,reply);return;
    }
    state.wish=text;
    const top=more();
    const lead=top.length?products[top[0]].feature:'这篮东西还有几种做法。';
    state.brief=reply?.reply?plainText(reply.reply):lead;
-   state.briefSource=/[吗么呢？?]/.test(state.brief)?'':reply?.check||questionFor();
+   state.briefSource=latestBrief(state)||/[吗么呢？?]/.test(state.brief)?'':reply?.check||questionFor();
    state.briefMode=sourceLabel(reply);
    state.briefIdeas=reply?.ideas||[];
    counter();save();
@@ -891,7 +958,7 @@ function quickFallback(choices,text=''){
  if(keepKnob(text)&&!choices.length&&state.limit==='outer')return '既想留住旋钮，又不接电，可以试试把旋钮当成抽屉的小拉手。这一款还没有现成草图。';
  if(!choices.length){
    if(state.limit==='intact')return '先整件留着。现有的几张草图都要拆。也可以给它单独做个陈列架，先量最宽的地方。';
-   if(state.limit==='outer')return '要避开电路，目前这篮里没有合适的图。可以带上旧耳机或手机空壳，试试微景观。';
+   if(state.limit==='outer')return '先把带电部分放在一边。这组选物还没有合适的无电草图，可以先按外形做一张等大的纸样。';
    const notes=paperIdeas();
    if(notes.length){
      const idea=notes[state.noteIndex]||notes[0];
@@ -914,7 +981,7 @@ function ranked(text,reply,existing=[]){
  const source=ref && available.includes(ref.kind)?ref.kind:null;
  const preferred=interest(text,available) || (!state.sheets.length ? source : null);
  const requested=(reply?.ideas||existing).filter(k=>available.includes(k));
- const pool=reply?.designerId?requested:[...new Set([preferred,...requested,...available].filter(Boolean))];
+ const pool=reply?.designerId||latestBrief(state)&&existing.length?requested:[...new Set([preferred,...requested,...available].filter(Boolean))];
  if(!pool.length)return [];
  // With more than one source, show what the different objects could become.
  const picks=pool.slice(0,3);
@@ -946,6 +1013,7 @@ function launch(text,reply){
  if(state.brief)line('assistant',[state.brief,state.briefSource].filter(Boolean).join(' '),{meta:state.briefMode});
  if(text)line('user',text,{direct:!!reply||text.length>9});
  const drawings=ids.map(k=>propose(k,all));
+ bindDraftBrief(state,drawings.find(sheet=>sheet.kind===state.briefBy?.kind));
  if(first)arrangeFirst(drawings);
  const answer=reply?.reply?plainText(reply.reply):quickFallback(ids,all);
  line('assistant',answer,{ids:drawings.map(s=>s.id),meta:sourceLabel(reply),check:reply?.check,note:!drawings.length&&(!!reply||!paperIdeas().length)});
@@ -958,15 +1026,19 @@ function launch(text,reply){
 }
 function showNote(text){
  const empty=$('#empty');
- if(paperIdeas().length){
+ const notes=paperIdeas();
+ const plan=latestBrief(state);
+ const showNotes=()=>{
    const choose=index=>{
      state.noteIndex=index;
      showInspiration(empty,state.basket,index,choose);
      save();
    };
-   const mentioned=paperIdeas().findIndex(note=>text.includes(note.title));
-   choose(mentioned>=0?mentioned:state.noteIndex||0);return;
- }
+   const mentioned=notes.findIndex(note=>text.includes(note.title));
+   choose(mentioned>=0?mentioned:state.noteIndex||0);
+ };
+ if(plan){showTextPlan(empty,plan,state.basket,openBrief,notes.length?showNotes:null);return}
+ if(notes.length){showNotes();return}
  empty.replaceChildren(img('/shared/states/rest.svg'),element('p',text));
  const link=element('a','再挑几件旧物 ↗');link.href='/box/';link.target='_top';empty.append(link);
 }
@@ -988,6 +1060,7 @@ function explainEdit(s,edit){
 }
 function variantProto(s,text,edit,reply){
  const next=addDrawing(state,s.kind,s,edit);
+ bindDraftBrief(state,next);
  const desc=explainEdit(s,edit);
  const diff=Object.keys(edit.changes);
  const paper=next.options.paper&&diff.includes('paper');
@@ -1046,7 +1119,7 @@ function wantsIdeas(s,text,choices,limit){
 }
 function discuss(text,shortcut=false){
  const notes=paperIdeas();
- if(notes.length&&(shortcut||!isOnline())){
+ if(notes.length&&!latestBrief(state)&&(shortcut||!isOnline())){
    return consult(text,null,()=>answerNote(notes,text),{shortcut,local:true});
  }
  const original=canvas.active();
@@ -1068,7 +1141,7 @@ function discuss(text,shortcut=false){
     if(canvas.visible().includes(s))canvas.select(s);
     else canvas.focus(s);
  }
- if(workshopRequest(text)){
+ if(workshopRequest(text)&&(s||state.sheets.length||!latestBrief(state))){
    line('user',text,{direct:true});
    line('assistant',s?'我把这稿的用料整理好了。带上询样单和旧件照片，就能找工坊估价。':'你想请工坊做哪一稿？',{spec:s?.id,workshop:true});
    renderLog();save();return;
@@ -1082,8 +1155,14 @@ function discuss(text,shortcut=false){
  const localEdit=s&&!isQuestion(text)?revise(s,text):null;
  const answerWith=reply=>{
    line('user',text,{ids:s?[s.id]:[],direct:true});
+   if(!reply&&!s&&latestBrief(state)&&!state.briefBy.kind){
+     line('assistant','浏览器暂时无法更新这份文字方案，上一版简报已保留。重新连接后可以继续讨论。');
+     renderLog();save();return;
+   }
    state.limit=limit;
-   if(s&&limit!=='intact'&&proposals(state.basket,state.agent,state.mood,text,limit).includes(s.kind)){
+   const textOnly=reply?.briefKind===''&&latestBrief(state);
+   if(textOnly&&s&&canvas.active()===s)canvas.select(null);
+   if(!textOnly&&s&&limit!=='intact'&&proposals(state.basket,state.agent,state.mood,text,limit).includes(s.kind)){
      const modelEdit=reply?.edit&&!isQuestion(text)?revise(s,reply.edit):null;
      let edit=localEdit;
      if(modelEdit?.summary)edit=combineEdits(text,edit,modelEdit);
@@ -1104,7 +1183,8 @@ function discuss(text,shortcut=false){
      if(result.length===state.sheets.length)arrangeIfNew(result);
      canvas.reveal(result,result.length===1?result[0]:null);
    }
-   const documentRequest=s&&!showIdeas&&isQuestion(text);
+   if(reply)bindDraftBrief(state,result.find(sheet=>sheet.kind===state.briefBy?.kind)||s);
+   const documentRequest=!textOnly&&s&&!showIdeas&&isQuestion(text);
    const fallback=s&&!showIdeas?(documentRequest?materialReply(s,draftMaterials(state,s),text):
        localEdit?.missed?'这处还画不了。可以试试「'+products[s.kind].hint+'」。':'这一处已经是这样了，我保留了原稿。'):quickFallback(choices,text);
    const useSheet=documentRequest&&asksSupplies(text);
@@ -1114,7 +1194,7 @@ function discuss(text,shortcut=false){
    if(!state.sheets.length)showNote(answer);
    renderLog();save();
  };
- consult(text,s,answerWith,{shortcut,edit:!!localEdit?.summary,sketch:!isQuestion(text)});
+ consult(text,s,answerWith,{shortcut,local:shortcut&&!isOnline(),edit:!!localEdit?.summary,sketch:!isQuestion(text)});
 }
 function arrangeIfNew(list){
  if(list.length&&list.every(s=>s.version===1)&&!state.lines.some(l=>l.ids?.length))arrangeFirst(list);
@@ -1132,7 +1212,7 @@ bind(idea,briefText);bind(words,discuss);
 setStyle(styleFromURL());
 
 connect().then(online=>{
- if(online&&!busy&&state.phase==='counter'&&state.tale?.turns.length===1&&!idea.value){
+ if(online&&!busy&&state.phase==='counter'&&state.tale?.turns.length===2&&!state.tale.personal&&!idea.value){
    state.tale=null;counter();
  }
 });

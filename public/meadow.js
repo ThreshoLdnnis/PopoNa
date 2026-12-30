@@ -235,7 +235,7 @@ function mount(key, animate) {
 
   function reveal() {
     page.classList.add('revealed');
-    document.title=title+' · 废墟里的婆婆纳';
+    document.title=title+' · 婆婆纳 PopoNa';
   }
   function finish() {
     disposeAnimation();

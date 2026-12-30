@@ -34,7 +34,8 @@ class DeepSeek:
             ],
             "thinking": {"type": "disabled"},
             "response_format": {"type": "json_object"},
-            "max_tokens": 480,
+            # Include the compact design brief in the same completion.
+            "max_tokens": 960,
             "stream": False,
         }
         headers = {"Authorization": "Bearer " + self._key, "Content-Type": "application/json"}

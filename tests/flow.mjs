@@ -427,8 +427,20 @@ test('耳语灯从画廊进来，兼职和末班车的故事一直讲到选灯',
  dom.window.close();
 });
 
-test('示例直接看草图也保留原话，选稿时能带走同一段回忆',async()=>{
+test('空篮进入设计室提供跨材料示例，既不预填个人经历，也不写入选物篮',async()=>{
  const dom=await open('/make/?from=navigation#studio');
+ assert.equal(current().example,true);
+ assert.deepEqual(current().basket.map(item=>item.id),['toy','denim','phone','moss']);
+ assert.ok(!current().tale);
+ assert.equal(sessionStorage.getItem('speedwell.bag.v1'),null);
+ await choose('直接看草图 ↗');
+ assert.ok(new Set(current().sheets.map(sheet=>sheet.kind)).size>=2);
+ assert.equal(sessionStorage.getItem('speedwell.bag.v1'),null);
+ dom.window.close();
+});
+
+test('选择原来的旧物组合直接看草图也保留原话，选稿时能带走同一段回忆',async()=>{
+ const dom=await open('/make/?from=box&items=headphone,base,moss,box');
  const opening=current().tale.turns;
  await choose('直接看草图 ↗');
  assert.deepEqual(current().lines.slice(0,opening.length),opening);

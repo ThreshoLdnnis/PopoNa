@@ -144,8 +144,8 @@ function present(no, moving = true) {
   if (id !== current) choose(id, moving);
 }
 if (presenting) {
-  document.title = '再造作品展 · 废墟里的婆婆纳';
-  present(works.some(w=>w[2]===entry)?entry:'G2', false);
+  document.title = '再造作品展 · 婆婆纳 PopoNa';
+  present(works.some(w=>w[2]===entry)?entry:'F6', false);
   if (new URLSearchParams(location.search).has('make')) openSources();
 }
 

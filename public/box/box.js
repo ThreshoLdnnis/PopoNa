@@ -1,4 +1,5 @@
-import {mountPassports} from './passport.js';
+import {mountPassports, storySource} from './passport.js';
+import {mountFinder} from './finder.js';
 import {workspaceActive,workspaceChanged} from '../shared/cloud.js';
 import {exhibit, exhibits, family, matches, galleryLink, sharingLink} from '../shared/journey.js';
 import {navigation} from '../shared/places.js';
@@ -43,20 +44,27 @@ function updateGuide(selected, objects) {
   find.href=sample?sharingLink(sample):"/community/sharing.html";
   find.textContent=sample?"去社区找材料 ↗":"去社区找旧物 ↗";
   $("#selectionHint").textContent = !selected.length ?
-    "点开旧物护照，记下它的故事和新用途。" :
+    "点一件旧物，选好材料后一起设计。" :
     matched ? "参考「"+sample.name+"」，带上这 "+selected.length+" 件一起设计。" :
-    "选了 "+selected.length+" 件，想和设计师一起做点什么？";
+    "已选 "+selected.length+" 件，点下方小图可以放回。";
   return matched?reference.code:"";
-}
-function mainPassport(selected){
-  return selected.find(it=>it.id===params.get("passportItem") || it.id===params.get("passport"))?.id;
 }
 function setupStorage(bag, items) {
   const objects = new Map(items.map(item => [item.id, item]));
+  function updateLink(selected, ref) {
+    const url = new URL("../make/?from=box",location.href);
+    if(ref)url.searchParams.set("ref",ref);
+    if(!bag.saved && selected.length)url.searchParams.set("items",selected.map(i=>i.id).join(","));
+    const passport=storySource(selected.filter(it=>!objects.get(it.id).material),params);
+    if(passport)url.searchParams.set("passport",passport);
+    designLink.href=proceed.href=url.href;
+  }
   function draw() {
     const selected = bag.list();
     for (const piece of box.querySelectorAll("[data-shelf]"))
       piece.setAttribute("aria-pressed", String(bag.has(piece.dataset.shelf)));
+    for (const piece of room.querySelectorAll("[data-found]"))
+      piece.setAttribute("aria-pressed", String(bag.has(piece.dataset.found)));
     for (const choice of materials.querySelectorAll("[data-item]"))
       choice.setAttribute("aria-pressed", String(bag.has(choice.dataset.item)));
     materials.hidden = !selected.length;
@@ -73,11 +81,13 @@ function setupStorage(bag, items) {
       img.alt = "";
       img.draggable = false;
       if (item.material) img.className = "material";
-      btn.append(img);
+      const name = document.createElement("span");
+      name.textContent = item.name;
+      btn.append(img,name);
       btn.onclick = () => {
         const index = Array.from(basket.children).indexOf(btn);
         toggle(item);
-        (basket.children[index] ?? basket.lastElementChild ?? order).focus({preventScroll:true});
+        (basket.children[index] ?? basket.lastElementChild ?? order).focus();
       };
       basket.append(btn);
     }
@@ -92,10 +102,7 @@ function setupStorage(bag, items) {
     proceed.setAttribute("aria-label", label);
     proceed.title = label;
     proceed.querySelector("span").textContent = selected.length ? "一起设计" : "用示例设计";
-    proceed.href="../make/?from=box"+(ref?"&ref="+ref:"")+(bag.saved || !selected.length?"":"&items="+selected.map(i=>i.id).join(","));
-    const passport=mainPassport(selected);
-    if(passport)proceed.href+="&passport="+passport;
-    designLink.href = proceed.href;
+    updateLink(selected,ref);
   }
   function toggle({id}, piece) {
     const start = piece?.getBoundingClientRect();
@@ -103,7 +110,10 @@ function setupStorage(bag, items) {
     draw();
     const picked = bag.has(id);
     $("#live").textContent = (picked ? "已选" : "放回") + objects.get(id).name + "，共选 " + bag.list().length + " 件";
-    if (!picked) return;
+    if (!picked) {
+      if (materials.hidden && materials.contains(document.activeElement)) order.focus();
+      return;
+    }
     basket.scrollLeft = basket.scrollWidth;
     if (!start || quiet.matches) return;
     const thumb = basket.lastElementChild.querySelector("img");
@@ -140,6 +150,10 @@ function setupStorage(bag, items) {
     materials.append(btn);
   }
   draw();
+  $("#passport").addEventListener("close",()=>{
+    const selected=bag.list();
+    updateLink(selected,matches(reference,selected)?reference.code:"");
+  });
   window.addEventListener("pageshow", e => {
     if (!e.persisted) return;
     bag.restore();
@@ -231,6 +245,7 @@ async function openBox() {
   const toggle = setupStorage(bag, items);
   const visible=selectItems(items,bag);
   const openPassport=mountPassports(items,bag,toggle,visible);
+  const indexItem=mountFinder(room,visible,bag,openPassport);
   const shelf = await mountShelf(box, {
     items:visible,
     onPick:openPassport,
@@ -240,6 +255,7 @@ async function openBox() {
   setupGrid(shelf, {
     sample:items.find(item=>item.id===reference?.item),
     pick(item){
+      indexItem(item);
       if(reference && !bag.has(item.id))toggle(item);
       openPassport(item,box.querySelector('[data-shelf="'+item.id+'"]'),true);
     }

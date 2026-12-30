@@ -75,17 +75,14 @@
  #passDesign{padding:7px 10px}
 }
 @media(max-width:420px){
- #order{width:32px;padding:2px}
  .box-actions #add span{font-size:14px}
- #proceed{font-size:15px}
  .box-guide .green-record{font-size:12px;gap:5px}
  .green-record span{padding-right:5px}
- .add-label{left:50%;top:40px;translate:-50%}
 }
 @media(max-height:560px) and (orientation:landscape){.box-room{padding-top:98px}.box-guide{top:-30px}.green-record svg{height:18px}}
 
 #passPlans{display:flex;flex-wrap:wrap;gap:4px 18px}
-#passPlans a{font:16px/1.65 var(--hand);white-space:nowrap}
+#passPlans a{font:16px/1.65 var(--hand);overflow-wrap:anywhere}
 .pass-detail .reuse-check{margin-bottom:4px}
 #reuseDetails{margin-bottom:16px}
 #weightHint{display:block;font:13px/1.5 var(--sans);color:#647069}
@@ -94,3 +91,18 @@
 .weight-row{display:flex;align-items:baseline;gap:8px;margin:6px 0;font-size:15px;color:var(--leaf)}
 #reuseGrams{width:6em;text-align:center;min-width:0}
 @media(max-width:640px){#passPlans{column-gap:12px}#passPlans a{font-size:15px}}
+@media(max-width:540px){
+ #order { width:44px; height:44px; padding:7px }
+ .box-guide .green-record { flex-wrap:wrap; row-gap:2px }
+ .box-guide div:not(.green-record) { flex-wrap:wrap; row-gap:2px }
+ .box-room #shelf { height:min(54svh,460px,max(188px,100svh - 412px)) }
+}
+@media(max-width:640px),(max-height:620px){
+ #passport { overflow:auto; overscroll-behavior:contain; scroll-padding-bottom:78px }
+ .pass-actions {
+   position:sticky; bottom:0; padding:10px 0;
+   background:#fffef9 url('/gallery/paper.svg'); margin-bottom:-10px;
+ }
+ .pass-actions button { min-height:44px }
+ #closePass { width:44px; height:44px; right:6px; top:5px }
+}

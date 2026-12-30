@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>设计室 · 废墟里的婆婆纳</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <title>设计室 · 婆婆纳 PopoNa</title>
   <link rel="icon" href="/objects/mark-29d.svg">
   <link rel="stylesheet" href="/shared/paper.css">
   <link rel="stylesheet" href="desk.css">
@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="inspiration.css">
   <link rel="stylesheet" href="/designers/picker.css">
   <link rel="stylesheet" href="canvas.css">
+  <link rel="stylesheet" href="brief.css">
   <script type="module" src="/shared/stem.js"></script>
   <script type="module" src="desk.js"></script>
   <script type="module" src="/shared/mount.js"></script>
@@ -60,13 +61,16 @@
             <div class="ask-head"><strong id="askBrief"></strong><button type="button" class="ask-close" aria-label="关闭选项"><svg><use href="#cross"/></svg></button></div>
             <div id="directions" role="group" aria-label="你想怎么用"></div>
           <div class="under">
-            <button id="switchEntry" hidden>切换排版</button><button id="begin">先看几张草图 ↗</button>
+            <button id="switchEntry" hidden>切换排版</button><button id="begin" disabled>正在准备草图…</button>
           </div>
           </div>
-          <button type="button" class="network" hidden></button>
+          <div class="brief-actions">
+            <button type="button" class="network" aria-haspopup="dialog" hidden></button>
+            <button type="button" class="open-brief" aria-haspopup="dialog" aria-controls="designBrief" hidden><svg aria-hidden="true"><use href="#pageIcon"/></svg>设计简报</button>
+          </div>
           <form id="briefForm">
-            <textarea rows="1" maxlength="400" id="idea" placeholder="我想……" aria-label="和设计师说说想法"></textarea>
-            <button type="button" id="templates" aria-expanded="false">看例子</button>
+            <textarea rows="1" maxlength="400" id="idea" disabled placeholder="我想……" aria-label="和设计师说说想法"></textarea>
+            <button type="button" id="templates" aria-expanded="false" aria-controls="samples">看例子</button>
             <button class="send" type="submit" aria-label="发送想法"><svg><use href="#sendIcon"/></svg></button>
           </form>
           <div id="samples" hidden></div>
@@ -114,10 +118,10 @@
         <header>
           <img id="avatar" alt="" width="42" height="42">
           <div><h2></h2><small></small></div><span id="doing" role="status"></span>
-          <button id="past" aria-expanded="false" aria-controls="log">前面的对话</button>
+          <button id="past" aria-expanded="false" aria-controls="log">展开对话</button>
           <button id="new" title="另起一份设计">重新开始</button>
         </header>
-        <div id="log" role="log" aria-label="设计对话" aria-live="polite"></div>
+        <div id="log" role="log" aria-label="设计对话" aria-live="polite" tabindex="0"></div>
         <div class="composer">
           <div id="selection" hidden>
             <button id="reference"></button>
@@ -132,11 +136,31 @@
             <textarea rows="1" maxlength="500" id="words" aria-label="和设计师说" placeholder="想试试什么？"></textarea>
             <button type="submit" class="send" aria-label="发送"><svg><use href="#sendIcon"/></svg></button>
           </form>
-          <div class="under"><button class="network" hidden></button><button id="switchStyle">换个排版</button></div>
+          <div class="brief-actions">
+            <button type="button" class="network" aria-haspopup="dialog" hidden></button>
+            <button type="button" id="switchStyle" hidden>换个排版</button>
+            <button type="button" class="open-brief" aria-haspopup="dialog" aria-controls="designBrief" hidden><svg aria-hidden="true"><use href="#pageIcon"/></svg>设计简报</button>
+          </div>
         </div>
       </aside>
     </section>
   </main>
+  <dialog id="designBrief" aria-labelledby="designBriefTitle">
+    <div class="dialog-head">
+      <h2 id="designBriefTitle">设计简报</h2>
+      <button type="button" class="close" aria-label="关闭设计简报" autofocus><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <div id="briefContent" tabindex="0" role="region" aria-label="简报内容">
+      <div class="brief-by"><span id="briefStage"></span><span id="briefAuthor"></span></div>
+      <dl id="briefFields"></dl>
+    </div>
+    <span id="briefStatus" role="status"></span>
+    <textarea id="briefManual" aria-label="手动复制简报全文" readonly hidden></textarea>
+    <footer>
+      <button type="button" id="refineBrief">继续讨论</button>
+      <button type="button" id="copyBrief">复制简报</button>
+    </footer>
+  </dialog>
   <dialog id="draftPicker" aria-labelledby="draftTitle">
     <div class="dialog-head"><h2 id="draftTitle">选一稿，带走秘方</h2><button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
     <div id="draftChoices"></div>
@@ -153,6 +177,7 @@
   </dialog>
   <dialog id="staffView" aria-labelledby="staffTitle">
     <div class="dialog-head"><h2 id="staffTitle">选一位设计师</h2><button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
+    <p class="staff-scope">六位都能从选材、结构一路讨论到预算和打样。点开看看，他们会从哪里入手。</p>
     <div id="studioList"></div>
     <footer><small id="staffHint"></small><button id="confirmStaff" type="button" disabled>确认选择</button></footer>
   </dialog>
@@ -167,7 +192,7 @@
   </dialog>
   <dialog id="restart" aria-labelledby="restartTitle">
     <div class="dialog-head"><h2 id="restartTitle">重新开一张画布？</h2><button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
-    <p>清空这次的聊天和草图，带着原来的材料回柜台。</p>
+    <p>清空这次的聊天、简报和草图，带着原来的材料回到构思。</p>
     <footer><button class="close">继续画</button><button id="startOver">重新开始</button></footer>
   </dialog>
   <div id="toast" role="status" hidden></div>

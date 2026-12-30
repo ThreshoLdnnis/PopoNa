@@ -24,13 +24,15 @@ for (const [name,x,depth,width,tilt] of objects) {
   pile.append(img);
 }
 
-// 开场按旧物轮播。同一件旧物的第二种设计留在画廊里。
-export const subjects = galleryItems.map(row=>[
+// 每件旧物只出现一次，手动切换时画廊和设计室始终指向同一件。
+const samples = [...galleryItems.filter(row=>row.kind==='denim'), ...galleryItems.filter(row=>row.kind!=='denim')];
+export const subjects = samples.map(row=>[
   row.kind==='toy'?'旧玩具':row.kind==='denim'?'牛仔裤':row.material,
   row.kind==='denim'?'jeans':row.item,new URL(galleryLink(row),location.origin).href
 ]);
 const hero = document.querySelector('.hero');
-const welcome = hero.querySelector('.welcome');
+const counter = document.querySelector('.position');
+const start = document.querySelector('.design-now');
 const noun = hero.querySelector('.noun');
 const photo = hero.querySelector('.photo');
 const turn = hero.querySelector('.turn');
@@ -47,46 +49,6 @@ const pictures = subjects.map(([,id], i) => {
   return img;
 });
 let index = 0;
-let timer;
-let hovering = false;
-
-// 字母逐个让位，随后在同一行展开旧物名、小图和问句。
-function enter() {
-  clearTimeout(timer);
-  hovering = false;
-  hero.getAnimations({subtree:true}).forEach(animation => animation.cancel());
-  display(0);
-  welcome.hidden = document.body.dataset.layout !== '3' || reduced.matches;
-  if (welcome.hidden) return schedule();
-  for (const [i, letter] of [...welcome.querySelector('svg').children].entries()) {
-    letter.animate([
-      {opacity:0, translate:'0 7px', scale:.86},
-      {opacity:1, translate:'0 0', scale:1}
-    ], {duration:320, delay:i*36, fill:'backwards', easing:'ease-out'});
-  }
-  timer = setTimeout(() => {
-    for (const [i, letter] of [...welcome.querySelector('svg').children].entries()) {
-      letter.animate([{opacity:1}, {opacity:0, translate:'0 -12px', scale:.72}],
-        {duration:250, delay:i*24, fill:'forwards', easing:'ease-in'});
-    }
-    timer = setTimeout(reveal, 380);
-  }, 1750);
-}
-function reveal() {
-  const focused = document.activeElement === welcome;
-  welcome.hidden = true;
-  if (focused) turn.focus({preventScroll:true});
-  if (!reduced.matches) {
-    [...noun.children, photo, ...question.querySelectorAll('.phrase span, svg')].forEach((el,i) => {
-      el.animate([{opacity:0, transform:'translateY(24%) scale(.85)'}, {opacity:1, transform:'none'}],
-        {duration:360, delay:34*i, fill:'backwards', easing:'cubic-bezier(.2,.7,.2,1)'});
-    });
-    noun.animate([{scale:'0 1'}, {scale:'1 1'}],
-      {pseudoElement:'::after', duration:420, delay:110, fill:'backwards', easing:'ease-out'});
-  }
-  schedule();
-}
-
 function display(next) {
   pictures[index].hidden = true;
   index = next;
@@ -99,12 +61,17 @@ function display(next) {
     return glyph;
   }));
   question.href = url;
+  const two = n => String(n).padStart(2,'0');
+  counter.textContent = two(index + 1) + ' / ' + two(subjects.length);
+  counter.setAttribute('aria-label', name + '，第' + (index+1) + '件，共' + subjects.length + '件');
+  start.href = '/make/?item=' + encodeURIComponent(samples[index].item);
+  start.setAttribute('aria-label','用它设计，带上' + name + '进入设计室');
   hero.setAttribute('aria-label', name + '能做什么？');
   question.setAttribute('aria-label', name + '能做什么？');
   turn.setAttribute('aria-label', name + '，换一件旧物');
 }
-function cycle() {
-  display((index + 1) % subjects.length);
+function cycle(delta) {
+  display((index + delta + subjects.length) % subjects.length);
   if (!reduced.matches) {
     for (const target of [noun, pictures[index]]) {
       target.getAnimations().forEach(a => a.cancel());
@@ -112,31 +79,11 @@ function cycle() {
         {duration:320,easing:'ease-out'});
     }
   }
-  schedule();
 }
-function schedule() {
-  if (!welcome.hidden) return;
-  clearTimeout(timer);
-  if (!document.hidden && !mainLeaving() && !hovering && !reduced.matches && !question.matches(':focus-visible')) {
-    timer = setTimeout(cycle, 3000);
-  }
-}
-function mainLeaving() {
-  return document.body.classList.contains('leaving');
-}
-window.addEventListener('boarding-transition', schedule);
-welcome.addEventListener('click', reveal);
-turn.addEventListener('click', cycle);
-question.addEventListener('pointerenter', e => { hovering = e.pointerType === 'mouse'; schedule() });
-question.addEventListener('pointerleave', () => { hovering = false; schedule() });
-hero.addEventListener('focusin', schedule);
-hero.addEventListener('focusout', () => queueMicrotask(schedule));
-document.addEventListener('visibilitychange', schedule);
-reduced.addEventListener('change', () => {
-  if (reduced.matches && !welcome.hidden) reveal();
-  else schedule();
-});
-enter();
+turn.addEventListener('click', () => cycle(1));
+document.querySelector('.previous').addEventListener('click', () => cycle(-1));
+document.querySelector('.next').addEventListener('click', () => cycle(1));
+display(0);
 
 // 纸标签共用已有便签，鼠标或键盘移到栏目时说明去处。
 const purpose=document.querySelector('.purpose');

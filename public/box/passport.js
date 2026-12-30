@@ -23,6 +23,15 @@ const prefix='speedwell.passport.';
 function read(id){
   try{return JSON.parse(sessionStorage.getItem(prefix+id))||{}}catch{return {}}
 }
+// 链接只指明可供带入的那本护照。故事留在标签页，由本人在设计室确认。
+export function storySource(objects, params){
+  const explicit=objects.find(it=>it.id===params.get('passportItem')||it.id===params.get('passport'));
+  if(explicit)return explicit.id;
+  return objects.find(it=>{
+    const {note}=read(it.id);
+    return typeof note==='string' && note.trim();
+  })?.id;
+}
 function plansFor(id){
   const links=[];
   for(const {kind,code} of recipes()){
@@ -110,7 +119,8 @@ export function mountPassports(items,bag,toggle,visible){
       if(!list.childElementCount)list.textContent=inspirations([item]).map(i=>i.title).join('、');
     }
     $('passSelect').textContent=bag.has(item.id)?'取消选中':'选中这件';
-    $('passDesign').textContent=bag.list().some(it=>it.id!==item.id)?'和已选物品一起设计 ↗':'用它设计 ↗';
+    const together=bag.list().filter(it=>it.id!==item.id).length+1;
+    $('passDesign').textContent=together>1?'带上 '+together+' 件一起设计 ↗':'用它设计 ↗';
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }

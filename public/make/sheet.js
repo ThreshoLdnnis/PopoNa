@@ -71,7 +71,7 @@ export function showSheet(s,basket,focus,toggleStock){
  const dialog=$('#spec');
  $('#saveSpec').onclick=()=>{
     const a=element('a');
-    a.href=URL.createObjectURL(new Blob([['废墟里的婆婆纳',...copy].join('\n')],{type:'text/plain;charset=utf-8'}));
+    a.href=URL.createObjectURL(new Blob([['婆婆纳 PopoNa',...copy].join('\n')],{type:'text/plain;charset=utf-8'}));
     a.download=name+' · 材料单.txt';a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  };

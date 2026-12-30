@@ -30,13 +30,13 @@ async function load(item) {
 
 export async function mountShelf(root, { items, onPick = () => {}, isPicked = () => false }) {
   const loaded = (await Promise.all(items.map((item) => load(item).catch(() => null)))).filter(Boolean);
-  let motion, world, frame = 0, hover = null, grab = null, pointer = null, dead = false;
+  let motion, world, frame = 0, hover = null, grab = null, pointer = null, keyboard = null, dead = false;
   root.classList.add("shelf");
 
   function build() {
     motion?.reset();
     release(false);
-    hover = pointer = null;
+    hover = pointer = keyboard = null;
     stop();
     root.innerHTML = `<span class="tag" aria-hidden="true"></span>
       <svg class="claw" aria-hidden="true" width="64" height="44" viewBox="0 0 64 44" fill="none" stroke="#1C1F26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 2h12v9H26zM28 11C14 13 8 24 13 38l7-4M36 11c14 2 20 13 15 27l-7-4M32 11v22"/></svg>
@@ -85,6 +85,7 @@ export async function mountShelf(root, { items, onPick = () => {}, isPicked = ()
     const button = document.createElement("button");
     button.className = "thing-on"; button.type = "button"; button.dataset.shelf = item.id; button.setAttribute("aria-haspopup","dialog"); button.setAttribute("aria-label", item.name);
     button.setAttribute("aria-pressed", String(isPicked(item.id)));
+    button.tabIndex = root.querySelector('[data-shelf][tabindex="0"]') ? -1 : 0;
     button.style.cssText = `width:${item.w}px;height:${item.h}px;transform-origin:${centre.x}px ${centre.y}px`;
     button.innerHTML = `<img src="${item.src}" alt="">`;
     root.append(button);
@@ -162,8 +163,15 @@ export async function mountShelf(root, { items, onPick = () => {}, isPicked = ()
       if (isPicked(thing.item.id)) button.style.setProperty("--undo-tilt", (-body.angle).toFixed(4)+"rad");
       button.style.transform = `translate(${(body.position.x - centre.x).toFixed(2)}px,${(body.position.y - centre.y).toFixed(2)}px) rotate(${body.angle.toFixed(4)}rad) scale(${thing.scale})`;
     }
-    const shown = hover;
-    if (shown) {
+    if (keyboard) {
+      const rect=keyboard.getBoundingClientRect(), bounds=root.getBoundingClientRect();
+      const tag=world.tag, width=tag.offsetWidth;
+      const x=Math.max(12,Math.min(world.W-width-12,rect.left-bounds.left+(rect.width-width)/2));
+      const top=rect.top-bounds.top;
+      const y=top>=46 ? top-42 : Math.min(world.H-42,top+rect.height+4);
+      tag.style.transform=`translate(${x}px,${y}px)`;
+    } else if (hover) {
+      const shown = hover;
       const { min, max } = shown.body.bounds, tag = world.tag, half = tag.offsetWidth / 2;
       const x = Math.max(half + 12, Math.min(world.W - half - 12, (min.x + max.x) / 2));
       const lifted = grab && grab.moved >= 6, y = lifted ? Math.min(world.H - 48, max.y + 10) : Math.max(8, min.y - 46);
@@ -208,6 +216,16 @@ export async function mountShelf(root, { items, onPick = () => {}, isPicked = ()
   }
 
   const listeners = {
+    focusin(event) {
+      const button = event.target.closest("[data-shelf]");
+      if (!button || !button.matches(':focus-visible')) return;
+      const thing = world.things.find(entry=>entry.button===button);
+      keyboard=button;
+      hover=null;
+      label(thing,isPicked(thing.item.id));
+      draw();
+    },
+    focusout() { keyboard=null; label(null); },
     pointermove(event) {
       const point = at(event), before = pointer; pointer = point;
       if (grab) {
@@ -217,6 +235,7 @@ export async function mountShelf(root, { items, onPick = () => {}, isPicked = ()
         return;
       }
       const thing = under(point);
+      if (keyboard) { keyboard=null; label(null); }
       root.classList.toggle("can-grab", Boolean(thing));
       if (thing !== hover) { hover = thing; label(thing, thing && isPicked(thing.item.id)); draw(); }
       if (!thing || !before || calm.matches || event.pointerType === "touch") return;
@@ -238,7 +257,7 @@ export async function mountShelf(root, { items, onPick = () => {}, isPicked = ()
     },
     pointerup() { release(true); },
     pointercancel() { release(false); },
-    pointerleave() { if (grab) return; hover = null; pointer = null; label(null); },
+    pointerleave() { if (grab || keyboard) return; hover = null; pointer = null; label(null); },
     click(event) {
       // 键盘回车触发的 click 没有坐标，鼠标的点选已经在 pointerup 里处理
       const button = event.target.closest("[data-shelf]");

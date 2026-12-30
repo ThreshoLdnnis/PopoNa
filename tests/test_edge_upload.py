@@ -63,7 +63,7 @@ class Upload(unittest.TestCase):
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="handler")
         methods={n.name for n in cls.body if isinstance(n,ast.FunctionDef)}
         self.assertTrue({"do_GET","do_HEAD","do_POST","do_PUT"} <= methods)
-        self.assertEqual(self.refresh()["release"],"popona-eo-2")
+        self.assertEqual(self.refresh()["release"],"popona-hackbridge-1")
 
     def test_production_grant_and_fallback(self):
         body={"text":"日常用","designerId":"drift","basket":[{"id":"phone"}]}
@@ -82,6 +82,33 @@ class Upload(unittest.TestCase):
             self.assertNotIn(self.token,json.dumps(mock.call_args.args))
             mock.side_effect=TimeoutError()
             self.assertEqual(self.request("POST","/api/design",body)["fallback"],"model_timeout")
+
+    def test_all_designers_brief_and_edit_in_packaged_handler(self):
+        self.request("POST", "/api/design/access", {"code": self.token})
+        with patch.object(self.h.DeepSeek, "complete") as complete:
+            for identity in ("guang", "sen", "fang", "weave", "fold", "drift"):
+                with self.subTest(designer=identity):
+                    # Represent a separate team member per pair. Keep the per-minute
+                    # model budget intact for the existing quota test.
+                    self.h.WINDOWS.clear()
+                    packet = {"designerId": identity, "basket": [{"id": "denim"}], "localOnly": False}
+                    complete.return_value = {"reply": "先保留袋口。", "ideas": ["denim"],
+                                             "designBrief": {"structure": "先比对布罩和后袋的宽度。"}}
+                    first = self.request("POST", "/api/design",
+                                         {**packet, "phase": "brief", "text": "后袋要保留，做一盏灯"})
+                    self.assertEqual((first["mode"], first["briefKind"]), ("model", "denim"))
+                    self.assertEqual(first["designBrief"]["structure"], "先比对布罩和后袋的宽度。")
+                    complete.return_value = {"reply": "暖光能衬出明线。", "ideas": [], "edit": "光暖一点"}
+                    edit = self.request("POST", "/api/design", {
+                        **packet, "phase": "edit", "selected": {"kind": "denim"}, "text": "光暖一点",
+                        "history": [{"role": "assistant", "text": first["reply"]}],
+                    })
+                    self.assertEqual((edit["designerId"], edit["mode"], edit["edit"]),
+                                     (identity, "model", "光暖一点"))
+                    self.assertEqual(edit["designBrief"]["stage"], "改稿推敲")
+                    self.assertTrue(edit["designBrief"]["safety"])
+                    self.assertEqual(complete.call_args.args[1]["designerId"], identity)
+            self.assertEqual(complete.call_count, 12)
 
     def test_cross_site_and_quota(self):
         self.headers["Origin"]="https://other.example"

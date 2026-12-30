@@ -10,7 +10,7 @@ export function stop() { active?.abort(); active = null; }
 function signal() {
   document.body.dataset.online = String(!!modelEnabled());
   for (const node of document.querySelectorAll('.network')) {
-    node.hidden = !service && preference !== 'off';
+    node.hidden = false;
     node.textContent = modelEnabled() ? 'DeepSeek 对话' : isOnline() ? '设计师规则' : '浏览器改稿';
     node.title = '选择对话方式和查看数据使用说明';
   }
@@ -35,10 +35,10 @@ export function settings() {
   return {
     invite:!!service?.inviteRequired,
     text: '设计师规则由本站处理。仅浏览器改稿不会发送设计请求。' +
-      (service?.storage==='browser'?'草稿仅保存在本标签页。':'账号同步在「我的作品」管理。') +
+      (!service||service.storage==='browser'?'草稿保存在本标签页。':'账号同步在「我的作品」管理。') +
       (service?.ready && service.modelLoginRequired ? '登录账号后可以启用 DeepSeek。' :
-        service?.ready ? '开启 DeepSeek 后，发送的文字、最近六句对话、材料名称和当前草图参数会交给模型。请勿填写个人信息。' :
-        '当前未连接模型，六位设计师可以用各自的规则提案。'),
+        service?.ready ? '开启 DeepSeek 后，发送的文字、最近六句对话、上轮简报目标、材料名称和当前草图参数会交给模型。请勿填写个人信息。' :
+        service?'当前未连接模型，六位设计师可以用各自的规则提案。':'选择「使用设计师规则」可以重新连接服务。'),
     options:options.filter(([value]) => value !== (modelEnabled() ? 'model' : isOnline() ? 'rules' : 'off')),
     async select(value,code) {
       stop();

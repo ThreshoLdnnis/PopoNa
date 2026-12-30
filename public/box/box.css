@@ -28,6 +28,39 @@ main:focus { outline: none; }
   transform:translateY(-52%) rotate(-3deg); padding:0 15px;
   font:400 32px/1.2 var(--hand); pointer-events:none
 }
+.box-search {
+  position:absolute; z-index:7; top:4px; right:5%; transform:translateY(-50%);
+  display:flex; align-items:center; width:min(40%,172px); padding:0 6px;
+  background:var(--paper); color:var(--sub); border-radius:8px;
+}
+.box-search label { height:40px; width:25px; display:grid; place-items:center; cursor:text }
+.box-search:focus-within { color:var(--blue); box-shadow:0 0 0 1.5px currentColor }
+#findObject {
+  font:18px/1.25 var(--hand); background:none; border:0; padding:0 0 0 5px; min-width:0;
+  width:100%; height:40px; outline:0; appearance:none; color:var(--ink);
+}
+#findObject::placeholder { opacity:1; color:var(--sub) }
+#findObject::-webkit-search-cancel-button { appearance:none }
+#clearFind { flex:none; width:32px; height:38px; font-size:21px; color:var(--blue) }
+.searching :is(.grips,.boards-ink), .searching #shelf>:not(.frame) { visibility:hidden }
+#matches {
+  position:absolute; inset:28px 13px 14px; padding:6px; overflow:auto;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:10px;
+  align-content:center; align-content:safe center; justify-items:center;
+}
+#matches p { color:var(--sub); text-align:center; grid-column:1/-1 }
+#matches button {
+  position:relative; display:grid; justify-items:center; align-content:center; gap:5px;
+  width:100%; max-width:144px; padding:6px 0; border-radius:10px; font:18px/1.4 var(--hand);
+}
+#matches img { width:100%; max-width:124px; height:clamp(58px,10svh,108px); object-fit:contain }
+#matches button:is(:hover,:focus-visible,[aria-pressed=true]) { color:var(--blue); background:var(--studio) }
+#matches button[aria-pressed=true]::after {
+  content:""; position:absolute; top:2px; right:2px; width:23px; height:23px;
+  border-radius:50%; background:white url("check.svg") center/90% no-repeat;
+}
+.shelf .thing-on:focus-visible { z-index:3; background:#ffffffd9 }
+.tidy .shelf:focus-within .tag { display:block }
 .box-room .boards-ink { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; color:var(--ink) }
 .boards-ink path { stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset .35s ease-out }
 .tidy .boards-ink path { stroke-dashoffset:0 }
@@ -64,6 +97,7 @@ body { position:relative }
 #basket::-webkit-scrollbar { display:none }
 #basket button { flex:none; width:47px; height:46px; padding:5px 8px 2px 0; position:relative; scroll-snap-align:start }
 #basket img { width:100%; height:100%; object-fit:contain; transition:transform .2s; pointer-events:none }
+#basket button span { display:none }
 #basket button::after {
   content:"×"; position:absolute; top:0; right:1px; width:1em; height:1em;
   background:var(--paper); border-radius:50%; font:400 14px/1 var(--sans); color:var(--sub);
@@ -105,6 +139,9 @@ body { position:relative }
   .box-room { width:90vw; padding:113px 0 110px }
   .box-room #shelf { height:min(58svh,490px,max(218px,100svh - 328px)) }
   .box-name { font-size:27px; padding:0 10px }
+  #findObject { font-size:16px }
+  #matches { gap:6px }
+  #matches button { font-size:16px }
   #box-label { font-size:16px }
   #materials { width:100%; gap:clamp(3px,1.2vw,9px) }
   #materials button { font-size:11px }
@@ -116,18 +153,35 @@ body { position:relative }
   #basket button { width:38px; height:40px; padding:5px 8px 2px 1px }
   .credits { font-size:11px; bottom:0; right:8px }
 }
-@media(max-width:480px) {
-  #materials button { font-size:10px; width:14%; gap:0 }
+@media(max-width:540px) {
+  .box-room { padding-bottom:calc(100px + env(safe-area-inset-bottom)) }
+  .box-tools { grid-template-columns:minmax(0,1fr) auto; margin-top:9px }
+  .box-actions { justify-self:start }
+  #basket { grid-column:1/-1; height:64px; justify-content:safe center; gap:4px; border-bottom:1px dashed var(--line) }
+  #basket:empty { display:none }
+  #basket button { width:62px; height:60px; padding:2px 0; color:var(--sub) }
+  #basket img { height:37px; width:40px; margin:0 auto 2px }
+  #basket button span { display:block; font-size:12px; line-height:1.35; white-space:nowrap }
+  #basket button::after { font-size:16px; right:0 }
+  #materials { top:calc(100% + 4px) }
+  #materials button { font-size:11px; width:14%; gap:0; min-height:44px }
   #materials img { width:100%; height:auto; aspect-ratio:1 }
   #materials span.name { max-width:100%; white-space:normal; line-height:1.15 }
   #materials button[aria-pressed=true]::after { width:15px; height:15px }
-  #proceed { font-size:17px; padding:0 }
-  .box-actions { gap:2px }
-  #basket button { width:36px }
+  #proceed { font-size:18px; padding:0 }
+  .box-tools:has(#basket:not(:empty)) #proceed {
+    padding:0 12px; background:var(--blue); color:white;
+    border-radius:51% 48% 55% 48%/16% 20% 16% 14%; rotate:-1deg;
+  }
+  .box-actions { gap:8px }
 }
 @media(max-width:355px) {
   .box-actions button { width:39px; height:42px }
   #proceed { font-size:16px }
+  .box-name { font-size:24px; left:4%; padding:0 6px }
+  .box-search { width:41%; right:4% }
+  #matches { grid-template-columns:repeat(auto-fit,minmax(72px,1fr)) }
+  #matches button { font-size:15px }
 }
 @media(max-height:510px) and (orientation:landscape) {
   .box-room { width:min(68vw,720px); margin-left:26vw; padding:29px 0 88px }

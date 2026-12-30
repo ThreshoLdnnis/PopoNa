@@ -9,7 +9,7 @@ export function mount(source, build) {
   const develop = ['amber','woven','toy'].includes(id);
   const lamp = id === 'murmur';
   const hasDial = lamp && options.dial !== 0;
-  document.title = name+' · 3D 拆解 | 废墟里的婆婆纳';
+  document.title = name+' · 3D 拆解 | 婆婆纳 PopoNa';
   main.innerHTML = `
     <header>
       <div class="title">

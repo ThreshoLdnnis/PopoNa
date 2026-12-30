@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>百宝箱 · 废墟里的婆婆纳</title>
+  <title>百宝箱 · 婆婆纳 PopoNa</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="shelf.css">
   <link rel="stylesheet" href="box-album.css">
@@ -23,13 +23,25 @@
         </svg>
         <span id="sampleCount"></span><span id="recordCount"></span><strong id="reuseCount"></strong>
       </div>
-      <p id="selectionHint">点开一件旧物，看看它的旧物护照。</p>
+      <p id="selectionHint">点一件旧物，选好材料后一起设计。</p>
       <div><a id="inspired" href="/gallery/" target="_top">逛逛画廊 ↗</a>
         <a id="findItems" href="/community/sharing.html" target="_top">去社区找旧物 ↗</a></div>
     </div>
     <div class="box-frame">
       <h1 class="box-name">我的百宝箱</h1>
-      <div id="shelf" class="shelf" aria-label="点击旧物查看护照" aria-busy="true"></div>
+      <div class="box-search" role="search">
+        <label for="findObject">
+          <svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 9c0 9-13.7 9.3-13.5 0C2.7.2 16 .4 16 9Zm-2.1 5L20 20"/>
+          </svg>
+          <span class="sr">按名称找箱中的旧物</span>
+        </label>
+        <input id="findObject" type="search" placeholder="找旧物" autocomplete="off" enterkeyhint="search" aria-controls="matches" disabled>
+        <button id="clearFind" aria-label="清除搜索，回到百宝箱" hidden>×</button>
+      </div>
+      <span class="sr" id="shelfHelp">用方向键浏览旧物，按回车查看护照。</span>
+      <div id="shelf" class="shelf" role="group" aria-label="箱中旧物" aria-describedby="shelfHelp" aria-busy="true"></div>
+      <div id="matches" role="group" aria-label="找到的旧物" aria-describedby="shelfHelp" hidden></div>
       <svg aria-hidden="true" class="boards-ink" viewBox="0 0 800 440" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.65"></svg>
     </div>
     <div class="box-tools">
@@ -54,12 +66,12 @@
         </div>
         <span id="box-label"></span>
       </div>
-      <a id="proceed" href="../make/?from=box"><span>用示例设计</span>
-        <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20Q12 11 20 4M6 5L20 4L19 18"/></svg>
-      </a>
       <div id="materials" role="group" aria-label="可以一起带走的材料" hidden>
         <span>顺手带上</span>
       </div>
+      <a id="proceed" href="../make/?from=box"><span>用示例设计</span>
+        <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20Q12 11 20 4M6 5L20 4L19 18"/></svg>
+      </a>
     </div>
     <dialog id="passport" aria-labelledby="passName">
       <div class="passport-sheet">

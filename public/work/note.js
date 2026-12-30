@@ -63,7 +63,7 @@ export async function saveNote(design){
   lines.push('## '+text('#try'));
   if(!el('#fit').hidden)figure('#fit img',el('#fit img').alt);
   lines.push(design.steps.map((s,i)=>(i+1)+'. '+plain(s)).join('\n'),
-    '> **动手前留意**　'+plain(design.note),'---','废墟里的婆婆纳');
+    '> **动手前留意**　'+plain(design.note),'---','婆婆纳 PopoNa');
   for(const [id,img] of images)lines.push('['+id+']: '+await embed(img));
   const file=new Blob([lines.join('\n\n')+'\n'],{type:'text/markdown;charset=utf-8'});
   const link=document.createElement('a');

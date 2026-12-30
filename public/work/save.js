@@ -49,7 +49,7 @@ export async function savePrint(design) {
     ctx.fillRect(0,0,width,canvas.height);
     picture(mark,left+26,76,52);
     font(34,400,serif);
-    text('废墟里的婆婆纳',left+72,88);
+    text('婆婆纳 PopoNa',left+72,88);
     font(32);
     picture(done,right-204,70,87);
     text('DIY 秘方',right-measure('DIY 秘方'),88,blue);

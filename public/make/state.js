@@ -90,7 +90,8 @@ export function restore(){
  if(viaBox&&params.get('items'))basket=resolve(params.get('items').split(','));
  if(provided&&index.has(provided))basket=resolve([provided]);
  const example=!basket.length||Boolean(ref?.example&&!provided&&!viaBox);
- if(!basket.length)basket=resolve(['headphone','base','moss','box']);
+ // 空篮只提供示例，不替换访客已保存的选材。
+ if(!basket.length)basket=resolve(['toy','denim','phone','moss']);
  let code=params.get('ref')||ref?.ref;
  if(navigate && !code && !example){
    try{code=sessionStorage.getItem('speedwell.bag.ref')}catch{}

@@ -152,7 +152,7 @@ def dispatch(method, path, query, headers, body, client, set_cookie):
                 user = storage.current_user(db, cookies[SESS])
         csrf = cookies.get(CSRF) or secrets.token_urlsafe(32)
         set_cookie(CSRF, csrf, storage.SESSION_TTL)
-        return dict(release="popona-eo-2", user=user, csrf=csrf, ready=bool(engine), model=engine.model if engine else None,
+        return dict(release="popona-hackbridge-1", user=user, csrf=csrf, ready=bool(engine), model=engine.model if engine else None,
                     storage="postgres" if store else "browser", modelLoginRequired=bool(store and not user),
                     inviteRequired=bool(engine and not store and not valid_access(cookies.get(ACCESS))))
     if path == "/api/design/access" and method == "POST" and not store:
